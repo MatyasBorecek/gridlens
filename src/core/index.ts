@@ -6,3 +6,4 @@ export * from './licence.js';
 export * from './series.js';
 export * from './eic.js';
 export * from './zones.js';
+export * from './outage.js';

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC fixture for gridlens tests, hand-built from the public ENTSO-E documentation. Not real data. -->
+<Unavailability_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-6:outagedocument:4:1">
+  <mRID>SYNTH-OUTAGE-2</mRID>
+  <revisionNumber>1</revisionNumber>
+  <type>A80</type>
+  <process.processType>A26</process.processType>
+  <createdDateTime>2025-05-01T08:00:00Z</createdDateTime>
+  <docStatus><value>A05</value></docStatus>
+  <TimeSeries>
+    <mRID>1</mRID>
+    <businessType>A54</businessType>
+    <start_DateAndOrTime.date>2025-06-01</start_DateAndOrTime.date>
+    <start_DateAndOrTime.time>22:00:00Z</start_DateAndOrTime.time>
+    <end_DateAndOrTime.date>2025-06-02</end_DateAndOrTime.date>
+    <end_DateAndOrTime.time>01:00:00Z</end_DateAndOrTime.time>
+    <biddingZone_Domain.mRID>10YCZ-CEPS-----N</biddingZone_Domain.mRID>
+    <production_RegisteredResource.mRID>27W-SYNTH-PLANT-X</production_RegisteredResource.mRID>
+    <production_RegisteredResource.name>Synthetic Plant</production_RegisteredResource.name>
+    <production_RegisteredResource.location.name>Nowhere</production_RegisteredResource.location.name>
+    <production_RegisteredResource.pSRType.psrType>B14</production_RegisteredResource.pSRType.psrType>
+    <production_RegisteredResource.pSRType.powerSystemResources.mRID>27W-SYNTH-UNIT-1</production_RegisteredResource.pSRType.powerSystemResources.mRID>
+    <production_RegisteredResource.pSRType.powerSystemResources.name>Synthetic Unit 1</production_RegisteredResource.pSRType.powerSystemResources.name>
+    <production_RegisteredResource.pSRType.powerSystemResources.nominalP>500</production_RegisteredResource.pSRType.powerSystemResources.nominalP>
+    <quantity_Measure_Unit.name>MAW</quantity_Measure_Unit.name>
+    <curveType>A03</curveType>
+    <Available_Period>
+      <timeInterval><start>2025-06-01T22:00Z</start><end>2025-06-02T01:00Z</end></timeInterval>
+      <resolution>PT60M</resolution>
+      <Point><position>1</position><quantity>200</quantity></Point>
+    </Available_Period>
+  </TimeSeries>
+  <Reason>
+    <code>B18</code>
+    <text>Failure</text>
+  </Reason>
+</Unavailability_MarketDocument>

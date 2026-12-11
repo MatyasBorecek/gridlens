@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC fixture for gridlens tests, hand-built from the public ENTSO-E documentation. Not real data. -->
+<Acknowledgement_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-1:acknowledgementdocument:7:0">
+  <mRID>synthetic-ack</mRID>
+  <createdDateTime>2025-11-01T10:00:00Z</createdDateTime>
+  <sender_MarketParticipant.mRID>10X1001A1001A450</sender_MarketParticipant.mRID>
+  <receiver_MarketParticipant.mRID>10X1001A1001A450</receiver_MarketParticipant.mRID>
+  <received_MarketDocument.createdDateTime>2025-11-01T10:00:00Z</received_MarketDocument.createdDateTime>
+  <Reason>
+    <code>999</code>
+    <text>No matching data found for Data item Day-ahead Prices [12.1.D] (10Y1001A1001A82H) and interval 2025-06-01T00:00:00.000Z/2025-06-02T00:00:00.000Z.</text>
+  </Reason>
+</Acknowledgement_MarketDocument>

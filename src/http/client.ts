@@ -49,6 +49,11 @@ export interface HttpRequest {
   body?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
+  /**
+   * Non-2xx statuses returned as a response instead of thrown, for sources that put a machine-readable error
+   * document in the body (ENTSO-E answers HTTP 400 with an acknowledgement). Retryable statuses are still retried.
+   */
+  okStatuses?: readonly number[];
 }
 
 export interface HttpResponse {
@@ -226,7 +231,7 @@ export class HttpClient {
       }
 
       const { status } = response;
-      if (status >= 200 && status <= 299) {
+      if ((status >= 200 && status <= 299) || (req.okStatuses?.includes(status) && !isRetryableStatus(status))) {
         return makeResponse(status, response.headers, safeUrl, body);
       }
 

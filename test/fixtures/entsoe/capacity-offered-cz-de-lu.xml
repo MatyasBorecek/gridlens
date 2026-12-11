@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC fixture for gridlens tests, hand-built from the public ENTSO-E documentation. Not real data. -->
+<Publication_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-3:publicationdocument:7:3">
+  <mRID>synthetic-A31</mRID>
+  <revisionNumber>1</revisionNumber>
+  <type>A31</type>
+  <createdDateTime>2025-11-01T10:00:00Z</createdDateTime>
+  <TimeSeries>
+    <mRID>1</mRID>
+    <businessType>A31</businessType>
+    <in_Domain.mRID>10Y1001A1001A82H</in_Domain.mRID>
+    <out_Domain.mRID>10YCZ-CEPS-----N</out_Domain.mRID>
+    <quantity_Measure_Unit.name>MAW</quantity_Measure_Unit.name>
+    <curveType>A03</curveType>
+    <auction.type>A01</auction.type>
+    <contract_MarketAgreement.type>A01</contract_MarketAgreement.type>
+    <Period>
+      <timeInterval><start>2025-06-01T00:00Z</start><end>2025-06-01T04:00Z</end></timeInterval>
+      <resolution>PT60M</resolution>
+        <Point><position>1</position><quantity>1500</quantity></Point>
+        <Point><position>3</position><quantity>1400</quantity></Point>
+    </Period>
+  </TimeSeries>
+</Publication_MarketDocument>

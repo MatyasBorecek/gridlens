@@ -64,6 +64,19 @@ describe('HttpClient', () => {
     expect(new Headers(calls[0]?.init.headers).get('user-agent')).toBe('gridlens');
   });
 
+  it('returns statuses listed in okStatuses instead of throwing, but still retries retryable ones', async () => {
+    const { http } = client([new Response('<ack/>', { status: 400 })]);
+    const res = await http.request({ source: 'x', url: 'https://a.test/', okStatuses: [400] });
+    expect(res.status).toBe(400);
+    expect(res.text()).toBe('<ack/>');
+    const retried = client([new Response('busy', { status: 503 }), new Response('ok', { status: 200 })]);
+    const ok = await retried.http.request({ source: 'x', url: 'https://a.test/', okStatuses: [503] });
+    expect(ok.status).toBe(200);
+    await expect(
+      client([new Response('no', { status: 404 })]).http.request({ source: 'x', url: 'https://a.test/', okStatuses: [400] }),
+    ).rejects.toThrow(HttpError);
+  });
+
   it('sends POST bodies and custom headers', async () => {
     const { http, calls } = client([new Response(null, { status: 204 })]);
     await http.request({ source: 'x', url: 'https://a.test/', method: 'POST', body: 'q=1', headers: { 'x-api-key': 'k' } });

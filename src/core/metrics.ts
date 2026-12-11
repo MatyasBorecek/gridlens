@@ -59,6 +59,18 @@ export const METRICS = {
     directional: true,
     syncAreaScoped: false,
   },
+  'capacity.offeredDayAhead': {
+    units: ['MW'],
+    description: 'Cross-zonal capacity offered to the day-ahead market from area to areaTo',
+    directional: true,
+    syncAreaScoped: false,
+  },
+  'congestion.redispatchVolume': {
+    units: ['MW'],
+    description: 'Redispatching volume as published; area == areaTo for internal redispatching',
+    directional: true,
+    syncAreaScoped: false,
+  },
   frequency: {
     units: ['Hz'],
     description: 'Grid frequency of a synchronous area',

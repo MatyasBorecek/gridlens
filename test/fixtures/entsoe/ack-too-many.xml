@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC fixture for gridlens tests, hand-built from the public ENTSO-E documentation. Not real data. -->
+<Acknowledgement_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-1:acknowledgementdocument:7:0">
+  <mRID>synthetic-ack</mRID>
+  <createdDateTime>2025-11-01T10:00:00Z</createdDateTime>
+  <sender_MarketParticipant.mRID>10X1001A1001A450</sender_MarketParticipant.mRID>
+  <receiver_MarketParticipant.mRID>10X1001A1001A450</receiver_MarketParticipant.mRID>
+  <received_MarketDocument.createdDateTime>2025-11-01T10:00:00Z</received_MarketDocument.createdDateTime>
+  <Reason>
+    <code>999</code>
+    <text>The amount of requested data exceeds allowed limit. Requested 400 documents but only 100 are allowed.</text>
+  </Reason>
+</Acknowledgement_MarketDocument>

@@ -32,8 +32,28 @@ When a session uses a fact tagged *unverified*, it verifies it first, adds the l
 | "No matching data found" arrives as `Acknowledgement_MarketDocument`, often with HTTP 200 | ref-impl | entsoe.py (above) |
 | Some document types return a ZIP of XML files | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/parsers.py |
 | One response can mix resolutions (PT15M, PT30M, PT60M) | ref-impl | entsoe.py (above) |
-| Root element names (`Publication_MarketDocument`, `GL_MarketDocument`) | unverified | |
+| Root element names: `Publication_MarketDocument` (prices, flows, exchanges, offered capacity), `GL_MarketDocument` (load, generation, installed capacity), `Unavailability_MarketDocument` (outages), `Redispatch_MarketDocument` (redispatching), `Acknowledgement_MarketDocument` | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/parsers.py , https://github.com/BerriJ/entsoe-apy/tree/main/src/entsoe/xml_models |
+| Generation TimeSeries with `outBiddingZone_Domain.mRID` are consumption (pumping); gridlens drops them from `generation.actual` | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/parsers.py |
 | Token in a Bearer header | unverified | |
+
+### 1.1 Grid-coordination datasets (S2)
+
+Confirmed from two public reference clients that agree: entsoe-py (https://github.com/EnergieID/entsoe-py/blob/master/entsoe/entsoe.py)
+and entsoe-apy, whose request parameters come from the official ENTSO-E Postman collection (https://github.com/BerriJ/entsoe-apy/tree/main/misc/endpoints)
+and whose XML models are generated from the official IEC 62325 schemas (https://github.com/BerriJ/entsoe-apy/tree/main/src/entsoe/xml_models).
+
+| Fact | Status | Source |
+|---|---|---|
+| Offered day-ahead capacity: `documentType=A31`, `auction.Type=A01` (implicit), `contract_MarketAgreement.Type=A01` (day-ahead), `out_Domain` = from, `in_Domain` = to; root `Publication_MarketDocument` | ref-impl | entsoe.py (above), https://github.com/BerriJ/entsoe-apy/tree/main/src/entsoe/Market |
+| Transmission outages: `documentType=A78`, `in_Domain` = to, `out_Domain` = from | ref-impl | entsoe.py (above), https://github.com/BerriJ/entsoe-apy/tree/main/src/entsoe/Outages |
+| Generation-unit outages `A80`, production-unit outages `A77`: `biddingZone_Domain`, optional `registeredResource` (unit EIC) | ref-impl | entsoe.py (above), https://github.com/BerriJ/entsoe-apy/tree/main/src/entsoe/Outages |
+| Outage filters: `businessType` A53 planned / A54 forced; `docStatus` A05 active / A09 cancelled / A13 withdrawn | ref-impl | entsoe.py (above), https://github.com/BerriJ/entsoe-apy/blob/main/src/entsoe/Outages/specific_params.py |
+| Paging: `offset` in steps of the page size (100 TimeSeries, 200 outage documents), at most 4800 | ref-impl | https://documenter.getpostman.com/view/7009892/2s93JtP3F6 , https://github.com/EnergieID/entsoe-py/blob/master/entsoe/decorators.py |
+| Outage responses are a ZIP of XML files, at most 200 documents per response, `offset` paging | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/parsers.py , https://documenter.getpostman.com/view/7009892/2s93JtP3F6 |
+| Outage XML: root `Unavailability_MarketDocument` with `revisionNumber`, `docStatus`, `Reason` (also on TimeSeries, as modelled by gridlens; not yet seen in a real response); TimeSeries with `businessType`, `start_DateAndOrTime.*`, `end_DateAndOrTime.*`, `production_RegisteredResource.*` (units) or `Asset_RegisteredResource` (transmission), `Available_Period` | ref-impl | https://github.com/BerriJ/entsoe-apy/blob/main/src/entsoe/xml_models/iec62325_451_6_outage_v4_1.py |
+| Redispatching: `documentType=A63`, `businessType` A46 cross-border / A85 internal (`in_Domain` = `out_Domain`); root `Redispatch_MarketDocument`, quantities in `measurement_Unit.name` MAW | ref-impl | entsoe.py (above), https://github.com/BerriJ/entsoe-apy/blob/main/src/entsoe/xml_models/iec62325_451_7_redispatchdocument_v6_1.py |
+| Redispatching is published per control area, not per bidding zone; for zones with several TSOs (DE-LU, IT) a bidding-zone request may return no data | ref-impl | entsoe.py (above) |
+| Countertrading (A91) and congestion-management costs (A92): request parameters exist, but the response structure (cost units, aggregation per month or per action) is not confirmed by either client | **left out** | entsoe.py (above) |
 
 ### Licence
 
@@ -66,8 +86,8 @@ Candidate, not verified yet:
 
 - JAO Publication Tool (flow-based capacity data for Core and the Nordic region, auction results): API, terms of use
   and licence are **unverified**. S4 reads them before writing any code. https://publicationtool.jao.eu/
-- ENTSO-E outage, offered-capacity, redispatching and congestion-cost datasets: request parameters are
-  **unverified** here; S2 confirms them from the public API documentation.
+- ENTSO-E grid-coordination datasets: confirmed and built in S2 where listed in §1.1 below; countertrading (A91)
+  and congestion-management costs (A92) are left out (see there).
 
 Sources left out on purpose:
 

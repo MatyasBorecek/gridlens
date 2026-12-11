@@ -21,8 +21,8 @@ describe('AdapterRegistry', () => {
     expect(() => registry.register(adapter('entsoe'))).toThrow(/already registered/);
   });
 
-  it('starts empty by default', () => {
-    expect(createDefaultRegistry().list()).toEqual([]);
+  it('registers the ENTSO-E adapter by default', () => {
+    expect(createDefaultRegistry().list().map((a) => a.id)).toEqual(['entsoe']);
   });
 });
 

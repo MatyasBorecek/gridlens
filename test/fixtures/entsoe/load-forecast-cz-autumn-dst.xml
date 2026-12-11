@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC fixture for gridlens tests, hand-built from the public ENTSO-E documentation. Not real data. -->
+<GL_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-6:generationloaddocument:3:0">
+  <mRID>synthetic-A65</mRID>
+  <revisionNumber>1</revisionNumber>
+  <type>A65</type>
+  <createdDateTime>2025-11-01T10:00:00Z</createdDateTime>
+  <process.processType>A01</process.processType>
+  <TimeSeries>
+    <mRID>1</mRID>
+    <businessType>A04</businessType>
+    <objectAggregation>A01</objectAggregation>
+    <outBiddingZone_Domain.mRID>10YCZ-CEPS-----N</outBiddingZone_Domain.mRID>
+    <quantity_Measure_Unit.name>MAW</quantity_Measure_Unit.name>
+    <curveType>A01</curveType>
+    <Period>
+      <timeInterval><start>2025-10-25T22:00Z</start><end>2025-10-26T23:00Z</end></timeInterval>
+      <resolution>PT60M</resolution>
+        <Point><position>1</position><quantity>5010</quantity></Point>
+        <Point><position>2</position><quantity>5020</quantity></Point>
+        <Point><position>3</position><quantity>5030</quantity></Point>
+        <Point><position>4</position><quantity>5040</quantity></Point>
+        <Point><position>5</position><quantity>5050</quantity></Point>
+        <Point><position>6</position><quantity>5060</quantity></Point>
+        <Point><position>7</position><quantity>5070</quantity></Point>
+        <Point><position>8</position><quantity>5080</quantity></Point>
+        <Point><position>9</position><quantity>5090</quantity></Point>
+        <Point><position>10</position><quantity>5100</quantity></Point>
+        <Point><position>11</position><quantity>5110</quantity></Point>
+        <Point><position>12</position><quantity>5120</quantity></Point>
+        <Point><position>13</position><quantity>5130</quantity></Point>
+        <Point><position>14</position><quantity>5140</quantity></Point>
+        <Point><position>15</position><quantity>5150</quantity></Point>
+        <Point><position>16</position><quantity>5160</quantity></Point>
+        <Point><position>17</position><quantity>5170</quantity></Point>
+        <Point><position>18</position><quantity>5180</quantity></Point>
+        <Point><position>19</position><quantity>5190</quantity></Point>
+        <Point><position>20</position><quantity>5200</quantity></Point>
+        <Point><position>21</position><quantity>5210</quantity></Point>
+        <Point><position>22</position><quantity>5220</quantity></Point>
+        <Point><position>23</position><quantity>5230</quantity></Point>
+        <Point><position>24</position><quantity>5240</quantity></Point>
+        <Point><position>25</position><quantity>5250</quantity></Point>
+    </Period>
+  </TimeSeries>
+</GL_MarketDocument>

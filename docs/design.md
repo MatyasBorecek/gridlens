@@ -111,12 +111,18 @@ interface Point { t: number; v: number | null }   // null = gap reported by the 
 | `exchange.scheduled` | MW | `area` -> `areaTo` |
 | `frequency` | Hz | `area` is a synchronous area: `CE`, `NORDIC`, `GB`, `IE` |
 | `capacity.offeredDayAhead` | MW | `area` -> `areaTo`, cross-zonal capacity offered to the day-ahead market |
-| `congestion.redispatchVolume` | MW | `area` -> `areaTo`, as published; S2 confirms unit and shape |
-| `congestion.cost` | EUR | per zone and month, as published |
+| `congestion.redispatchVolume` | MW | `area` -> `areaTo` (`area` = `areaTo` for internal redispatching); the published volumes summed per timestamp |
 
-Outages are events, not series. They use a separate record (`Outage`: asset kind, zone or border, planned or forced,
-start, end, unavailable capacity in MW, source document id, licence), defined in S2 from the public ENTSO-E
-documentation only.
+There is no `congestion.cost` metric: countertrading and congestion-management costs are left out until their
+response structure is confirmed (`docs/sources.md` §1.1).
+
+Outages are events, not series. `Outage` (`src/core/outage.ts`) holds: `source`, `assetKind` (`transmission`,
+`generation`, `production`), `area` and for transmission `areaTo`, `kind` (`planned`, `forced`), `status` (`active`,
+`cancelled`, `withdrawn`), `start`, `end` (UTC ms), `documentId`, `revision`, `createdAt`, `assetId`, `assetName`,
+`psrType`, `nominalMw`, `availableMw` (lowest published), `unavailableMw` (`nominalMw - availableMw`, never negative),
+`reason` and `licence`. One record per TimeSeries, and for transmission outages one per listed asset; a reason on
+the TimeSeries wins over one on the document. The adapter returns every revision it receives;
+`latestOutageVersions` keeps, per `documentId`, all records of the highest revision.
 
 ### 4.4 Licence
 
@@ -215,7 +221,8 @@ Base URL `https://web-api.tp.entsoe.eu/api`, overridable with `ENTSOE_API_URL`. 
 
 Parsing rules:
 
-- XML through `fast-xml-parser`, with arrays forced for `TimeSeries`, `Period`, `Point`.
+- XML through `fast-xml-parser`, with arrays forced for `TimeSeries`, `Period`, `Point`, `Reason`, `Available_Period`,
+  `Asset_RegisteredResource`.
 - Point time = period start + (position − 1) × resolution.
 - curveType A03: a missing position repeats the previous value up to the period end. A01: missing position is a gap
   (`v: null`).
@@ -225,21 +232,45 @@ Parsing rules:
 - `Acknowledgement_MarketDocument` is checked on every response, including HTTP 200: "No matching data found" becomes
   `NoDataError`, anything else `HttpError` with the reason text.
 - Requests longer than one year are chunked. More than 100 documents: page with `offset`.
-- ZIP responses are detected by signature and unpacked (outage documents arrive as a ZIP of XML files). Use
-  `node:zlib` for inflate with a small central-directory reader, or one small dependency if that is not robust enough.
+- ZIP responses are detected by signature and unpacked by a small central-directory reader on `node:zlib`
+  (`src/sources/entsoe/zip.ts`): stored and deflate entries only; ZIP64, encryption and multi-disk archives are
+  rejected with `ParseError`.
 
-Grid-coordination data (second half of S2). The request parameters below are not listed in this file on purpose:
-S2 takes each documentType, processType and businessType from the public ENTSO-E API documentation or a public
-reference client, records the link in `docs/sources.md`, and leaves a dataset out if it cannot be confirmed.
+Grid-coordination data. Every parameter is confirmed from public reference clients and linked in `docs/sources.md`
+§1.1.
 
-- Offered cross-zonal capacity, day-ahead (`capacity.offeredDayAhead`).
-- Unavailability of transmission infrastructure and of generation and production units (`Outage` records), planned
-  and forced, including updates and cancellations of the same outage.
-- Redispatching and countertrading volumes, and congestion-management costs.
+| Dataset | documentType | Domains | Other |
+|---|---|---|---|
+| `capacity.offeredDayAhead` | A31 | `out_Domain` = area, `in_Domain` = areaTo | `auction.Type=A01`, `contract_MarketAgreement.Type=A01` |
+| `congestion.redispatchVolume` | A63 | `out_Domain` = area, `in_Domain` = areaTo | `businessType` A85 when area = areaTo, else A46 |
+| Transmission outages | A78 | `out_Domain` = area, `in_Domain` = areaTo | optional `businessType`, `docStatus` |
+| Generation-unit outages | A80 | `biddingZone_Domain` | optional `registeredResource`, `businessType`, `docStatus` |
+| Production-unit outages | A77 | `biddingZone_Domain` | as A80 |
+
+- Outages are fetched with `EntsoeAdapter.fetchOutages(query, ctx)` and arrive as a ZIP of XML files, 200 documents per
+  page.
+- Redispatching TimeSeries (up and down, several actions) are summed per timestamp. ENTSO-E publishes redispatching
+  per control area; the adapter sends the bidding-zone EIC, so zones with several TSOs (DE-LU, IT) may return no data.
+- Countertrading (A91) and congestion-management costs (A92) are left out: their response structure is not confirmed.
 
 No grid model, no security analysis, no capacity calculation: gridlens only reads what is published.
-- In `generation.actual`, consumption of a unit (pumping, `outBiddingZone_Domain` present) is kept apart from
-  generation; verify the exact XML shape against a real or documented response first.
+
+Implementation notes:
+
+- In `generation.actual`, TimeSeries with `outBiddingZone_Domain.mRID` are consumption of a unit (pumping) and are
+  dropped.
+- Paging: the adapter asks for the next `offset` only when a page holds exactly the page size (100 TimeSeries, 200
+  outage documents). An acknowledgement on a later page ends paging, since not every endpoint accepts `offset`, and
+  so does a page whose first TimeSeries repeats the previous page's (an endpoint that ignores `offset`). A full page
+  at the maximum offset (4800) throws `GridlensError` with code `ENTSOE_TRUNCATED` instead of dropping data.
+- All pages of one chunk are converted together, so redispatching sums span pages. Elsewhere a later TimeSeries
+  wins on the same timestamp, but a gap (`null`) never replaces a value.
+- `fetch` accepts only `Publication_MarketDocument`, `GL_MarketDocument` and `Redispatch_MarketDocument` and
+  `fetchOutages` only `Unavailability_MarketDocument`; anything else is a `ParseError`.
+- Requests the adapter cannot serve (unknown metric or zone, a `psrType` or `areaTo` the metric does not take, an
+  empty period) throw `RangeError` before any request, like the core helpers.
+- The platform sends acknowledgements with HTTP 400 as well as 200. The adapter passes `okStatuses: [400]` to the HTTP
+  client so it can read the reason; the token is masked in every error message.
 
 Fixtures: until a token exists, fixtures are synthetic XML built from the public documentation and marked as such in
 `test/fixtures/entsoe/README.md`. `scripts/record-fixtures.mjs` replaces them with real responses once
