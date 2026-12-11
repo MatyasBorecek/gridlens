@@ -21,8 +21,8 @@ describe('AdapterRegistry', () => {
     expect(() => registry.register(adapter('entsoe'))).toThrow(/already registered/);
   });
 
-  it('registers the ENTSO-E adapter by default', () => {
-    expect(createDefaultRegistry().list().map((a) => a.id)).toEqual(['entsoe']);
+  it('registers ENTSO-E and the national adapters by default', () => {
+    expect(createDefaultRegistry().list().map((a) => a.id).sort()).toEqual(['energinet', 'energy-charts', 'entsoe', 'fingrid', 'neso', 'odre']);
   });
 });
 

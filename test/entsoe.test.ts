@@ -730,7 +730,7 @@ describe('ZIP reader', () => {
 describe('registry', () => {
   it('registers the ENTSO-E adapter with every metric but frequency', () => {
     const registry = createDefaultRegistry();
-    expect(registry.list().map((a) => a.id)).toEqual(['entsoe']);
+    expect(registry.list().map((a) => a.id)).toContain('entsoe');
     const metrics = new EntsoeAdapter().capabilities().map((c) => c.metric);
     expect(metrics).toContain('capacity.offeredDayAhead');
     expect(metrics).toContain('congestion.redispatchVolume');

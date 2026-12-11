@@ -1,5 +1,6 @@
 import type { SourceId } from '../core/series.js';
 import { EntsoeAdapter } from './entsoe/adapter.js';
+import { nationalAdapters } from './national.js';
 import type { SourceAdapter } from './types.js';
 
 /** Adapters by source id. Registering the same id twice is a programming error. */
@@ -28,7 +29,9 @@ export class AdapterRegistry {
   }
 }
 
-/** The registry the CLI uses: ENTSO-E (S2); national sources follow in S4. */
+/** The registry the CLI uses: ENTSO-E (S2) and the national open-data adapters (S4). */
 export function createDefaultRegistry(): AdapterRegistry {
-  return new AdapterRegistry().register(new EntsoeAdapter());
+  const registry = new AdapterRegistry().register(new EntsoeAdapter());
+  for (const adapter of nationalAdapters()) registry.register(adapter);
+  return registry;
 }

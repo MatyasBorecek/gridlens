@@ -72,20 +72,40 @@ Consequence: ENTSO-E prices are stored with `redistributable: false` until the o
 |---|---|---|---|
 | Energy-Charts | API `https://api.energy-charts.info`, no key; endpoints `public_power`, `total_power`, `installed_power`, `price`, `cbet`, `cbpf`, `frequency`, `ren_share`, `signal` | official | https://api.energy-charts.info/ |
 | Energy-Charts | Default licence CC BY 4.0; day-ahead prices are CC BY only for some zones, others are for private and internal use; each response carries a `license` field | official | https://api.energy-charts.info/ |
-| Energy-Charts | Rate limit per IP and endpoint, honour `Retry-After`; timestamps mark the period start | unverified (exact numbers) | https://api.energy-charts.info/ |
-| Energinet | API `https://api.energidataservice.dk/dataset/{name}`, no key, CC BY 4.0 | unverified (terms page) | https://www.energidataservice.dk/ |
-| NESO | CKAN API `https://api.neso.energy/api/3/action/datastore_search`, no key, NESO Open Licence; system frequency at 1 s | unverified (licence text) | https://www.neso.energy/data-portal |
-| ODRÉ | `https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-tr`, no key, Licence Ouverte 2.0 | unverified (licence text) | https://odre.opendatasoft.com/ |
+| Energy-Charts | Rate limit 2 requests per minute with a burst of 4 (`/price` burst 2), per IP and endpoint; HTTP 429 with `Retry-After`; timestamps mark the period start | official | https://api.energy-charts.info/ |
+| Energy-Charts | `/price` is CC BY 4.0 ("from Bundesnetzagentur \| SMARD.de") only for AT, BE, CH, CZ, DE-LU, DE-AT-LU, DK1, DK2, FR, HU, IT-North, NL, NO2, PL, SE4, SI; other zones "for private and internal use only"; the adapter reads `license_info` per response and stores anything not CC BY 4.0 as not redistributable | official | https://api.energy-charts.info/openapi.json |
+| Energy-Charts | `/cbpf` and `/cbet` values are GW, positive values indicate an import; `/frequency` is RG Continental Europe measured in Freiburg at 1 s since 2022-05-01 | official | https://api.energy-charts.info/openapi.json |
+| Energinet | API `https://api.energidataservice.dk/dataset/{name}?start&end&filter&sort&offset&limit`, no key; response `{total, records}`; `start`/`end` are Danish local time; each record has `...UTC` and `...DK` columns without an offset | official (probed) | https://www.energidataservice.dk/guides/api-guides |
+| Energinet | Data is CC BY 4.0, credit "Source: Energinet (www.energidataservice.dk)"; **the CC BY licence does not cover DayAheadPrices, Elspotprices and ImbalancePrice**, so these are stored as not redistributable | official | https://www.energidataservice.dk/terms-and-conditions |
+| Energinet | Rate limits are per dataset and not published as numbers; HTTP 429 says how many seconds to wait | official | https://www.energidataservice.dk/guides/api-guides |
+| Energinet | `DayAheadPrices`: `TimeUTC`, `PriceArea`, `DayAheadPriceEUR`, 15 min, from 2025-10-01 | official (probed) | https://www.energidataservice.dk/tso-electricity/DayAheadPrices |
+| Energinet | `ElectricityProdex5MinRealtime`: `Minutes5UTC`, `PriceArea`, `OffshoreWindPower`, `OnshoreWindPower`, `SolarPower`, `Exchange*` (GreatBelt, Germany, Netherlands, GreatBritain, Norway, Sweden) in MW at 5 min; positive exchange = import into the price area | official (probed) | https://www.energidataservice.dk/tso-electricity/ElectricityProdex5MinRealtime |
+| NESO | CKAN API `https://api.neso.energy/api/3/action/` (`package_show`, `datastore_search`, `datastore_search_sql`), no key | official (probed) | https://www.neso.energy/data-portal/api-guidance |
+| NESO | Limits: at most 1 CKAN request per second and at most 2 datastore requests per minute | official | https://www.neso.energy/data-portal/api-guidance |
+| NESO | NESO Open Data Licence v1.0 (based on OGL v3.0), redistributable, attribution "Supported by National Energy SO Open Data" | official | https://www.neso.energy/data-portal/neso-open-licence |
+| NESO | `system-frequency-data`: one resource per month, `dtm` (UTC) and `f` (Hz) at 1 s; newer months store `dtm` as text | official (probed) | https://www.neso.energy/data-portal/system-frequency-data |
+| NESO | `historic-demand-data`: one resource per year; `SETTLEMENT_DATE` is the local date, settlement period 1 runs from 00:00 to 00:30, so clock-change days have 46 or 50 periods; `ND` is national demand in MW | official | https://www.neso.energy/data-portal/historic-demand-data |
+| NESO | `ND` (national demand) is transmission-level demand without station load, pumped-storage pumping, exports and embedded wind and solar, so not total consumption; the dataset page has no field definitions (they are in its FAQ document) | unverified | https://www.neso.energy/data-portal/historic-demand-data/frequently_asked_questions_faq |
+| NESO | The current year's demand file adds `FORECAST_ACTUAL_INDICATOR` (`A` actual, `F` forecast); older years lack the column | official (probed) | https://www.neso.energy/data-portal/historic-demand-data |
+| NESO | Datastore SQL returns at most 32 000 rows per query; `DATETIME` of the generation mix is a `timestamp` column | official (probed) | https://www.neso.energy/data-portal/api-guidance |
+| NESO | `historic-generation-mix`: `DATETIME` in UTC, half-hourly, MW per fuel (`GAS`, `COAL`, `NUCLEAR`, `BIOMASS`, `SOLAR`, `STORAGE`, `OTHER`, …) | official (probed) | https://www.neso.energy/data-portal/historic-generation-mix |
+| ODRÉ | `https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-tr/records`, no key; `{total_count, results}`; `date_heure` ISO with offset; 15-minute MW values; `limit` at most 100 | official (probed) | https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/api/ |
+| ODRÉ | Licence Ouverte / Open Licence v2.0 (Etalab), redistributable with attribution; publisher RTE | official | https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf |
+| ODRÉ | Anonymous quota 50 000 API calls per month | official | https://odre.opendatasoft.com/ |
+| ODRÉ | `ech_comm_*` are commercial (scheduled) exchanges; negative values are exports from France | official (probed) | https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/information/ |
 | Fingrid | Base `https://data.fingrid.fi/api`, key in header `x-api-key`; 10 000 requests per 24 h and 1 request per 2 s | official | https://data.fingrid.fi/en/instructions |
 | Fingrid | Endpoints `/datasets`, `/datasets/{id}`, `/datasets/{id}/data`, `/data?datasets=`; response `data[] {datasetId, startTime, endTime, value}` plus `pagination` | official (probed) | https://data.fingrid.fi/en/datasets/177 |
 | Fingrid | Query parameters `startTime`, `endTime`, `format`, `page`, `pageSize` (max 20 000), `sortBy`, `sortOrder` | secondary | https://github.com/sloul1/fingrid-opendata , https://github.com/cran/finnishgrid |
 | Fingrid | CC BY 4.0, attribution "Source Fingrid / data.fingrid.fi, license CC 4.0 BY" | official | https://data.fingrid.fi/en/about |
 | Fingrid | Dataset ids: frequency 177; consumption 124 / 193; production 74 / 192; wind 75 / 181; cross-border 60, 61, 55, 57 | official | https://data.fingrid.fi/en/datasets/{id} |
+| Fingrid | 124 electricity consumption in Finland, MWh/h, 15 min (hourly before 2023-06-13) | official | https://data.fingrid.fi/en/datasets/124 |
+| Fingrid | 75 wind power generation, MWh/h, 15 min (hourly before 2023-06-13) | official | https://data.fingrid.fi/en/datasets/75 |
+| Fingrid | 177 frequency, real-time measurement in Hz, "updated every 3 minutes" | official | https://data.fingrid.fi/en/datasets/177 |
+| Fingrid | Measured cross-border transmission, positive sign means transmission from Finland to the neighbour: 60 Finland–Northern Sweden (SE1), 61 Finland–Central Sweden (SE3), 55 Finland–Estonia (Estlink 1+2), 57 Finland–Northern Norway (NO4); hourly before 2023-06-13, 15 min after | official | https://data.fingrid.fi/en/datasets/60 , https://data.fingrid.fi/en/datasets/61 , https://data.fingrid.fi/en/datasets/55 , https://data.fingrid.fi/en/datasets/57 |
+| Fingrid | `startTime` and `endTime` are UTC ISO 8601 with `Z`; all listed datasets are CC BY 4.0 | official | https://data.fingrid.fi/en/datasets/124 |
 
 Candidate, not verified yet:
 
-- JAO Publication Tool (flow-based capacity data for Core and the Nordic region, auction results): API, terms of use
-  and licence are **unverified**. S4 reads them before writing any code. https://publicationtool.jao.eu/
 - ENTSO-E grid-coordination datasets: confirmed and built in S2 where listed in §1.1 below; countertrading (A91)
   and congestion-management costs (A92) are left out (see there).
 
@@ -93,6 +113,12 @@ Sources left out on purpose:
 
 - Nord Pool, electricityMaps: licence does not allow publication.
 - Elexon: licence not verified.
+- JAO Publication Tool (checked in S4, not built): the JAO terms of use grant no open licence, only a limited,
+  non-sublicensable right of "Legitimate Use"; content may not be sold, commercialised or made available to third
+  parties without JAO's written consent, automated scraping is forbidden, and market data may carry third-party
+  rights. The Publication Tool API documentation is rendered in the browser and could not be read as a public text,
+  so its data model cannot be taken from public documentation either. https://www.jao.eu/terms-conditions ,
+  https://publicationtool.jao.eu/core/api
 - SMARD, Statnett: unofficial endpoints.
 - electricitymaps-contrib `world.geojson`: AGPL-3.0, not compatible with the plan.
 

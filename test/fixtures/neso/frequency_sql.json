@@ -1,0 +1,1 @@
+{"help": "https://api.neso.energy/api/3/action/help_show?name=datastore_search", "success": true, "result": {"records": [{"dtm": "2026-11-01", "f": "49.981"}, {"dtm": "2026-11-01 00:00:01", "f": "49.975"}, {"dtm": "2026-11-01 00:00:02", "f": "49.968"}], "fields": [{"type": "text", "id": "dtm"}, {"type": "numeric", "id": "f"}]}}

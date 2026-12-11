@@ -424,14 +424,26 @@ recorded fixtures (these sources need no key except Fingrid, whose fixtures are 
 | Adapter | Metrics | Notes |
 |---|---|---|
 | `energy-charts` | price, generation, load, flows, frequency (CE) | per-response `license`; restricted prices are stored as not redistributable |
-| `energinet` | price, generation, flows for DK1, DK2 | |
-| `neso` | frequency (GB), demand, generation mix | fills the GB gap after 2021 |
-| `odre` | load, generation mix for FR | |
-| `fingrid` | frequency (Nordic), load, generation, cross-border | key in `x-api-key`; 1 request per 2 s |
-| `jao` | flow-based capacity data for Core and the Nordic region, cross-zonal auction results | only if the JAO licence allows it; terms and data model strictly from JAO's public documentation |
+| `energinet` | price, generation (wind, solar), flows for DK1, DK2 | prices are not covered by Energinet's CC BY licence and are stored as not redistributable |
+| `neso` | frequency (GB), demand, generation mix | fills the GB gap after 2021; demand settlement periods converted from Europe/London to UTC; `load.actual` is national demand `ND` as published (likely transmission demand, not total load; definition *unverified* in sources.md), and forecast rows are skipped |
+| `odre` | load, day-ahead load forecast, generation mix and scheduled exchanges for FR | real-time dataset, a rolling window of recent months |
+| `fingrid` | frequency (Nordic), load, generation (wind), cross-border | key in `x-api-key`; 1 request per 2 s; hourly before 2023-06-13, 15 min after; a row's own `endTime` sets its resolution |
+| `jao` | not built (see below) | |
 
-The `jao` adapter is the last one in S4. If the licence cannot be verified or forbids the use, it is not built and
-the reason is recorded in `docs/sources.md`.
+The `jao` adapter was checked last in S4 and not built: JAO's terms grant no open licence and forbid making the
+content available to third parties, and the Publication Tool API documentation could not be read as public text.
+The reason is recorded in `docs/sources.md`. Analysis 6 uses ENTSO-E offered capacity only.
+
+A border or production type that an adapter does not publish is a `ConfigError`, raised before any request;
+`NoDataError` stays reserved for "the source answered nothing". Energy-Charts borders are the exception: they depend
+on the response, so a missing one is `NoDataError`.
+
+A series' resolution is inferred from the step to the next point, so adapters classify points before trimming them to
+the query interval, Energy-Charts asks for one hour past the query end, and Fingrid uses each row's `endTime`. A point
+with no neighbour and no stated period takes the source's current resolution.
+
+Frequency series use the synchronous area as `area` (`CE`, `GB`, `NORDIC`). Each adapter exports its recommended
+client-side rate limit; `NATIONAL_RATE_LIMITS` collects them for `HttpClient`.
 
 Before writing an adapter the session opens the source's licence page, records the link in `docs/sources.md` and
 drops the adapter if the licence forbids the intended use.
@@ -447,7 +459,7 @@ plus a write-up in `docs/analyses/<name>.md` with the method, the result and its
 4. Frequency in three synchronous areas: distribution, time outside ±50 mHz and ±100 mHz, hour-boundary effects.
 5. Renewable share and the daily price profile.
 6. Capacity as a limit on trade: how often a border is used up to the offered capacity, and how that relates to the
-   price spread across it. Uses ENTSO-E offered capacity and, where available, JAO data.
+   price spread across it. Uses ENTSO-E offered capacity (JAO data is not used, see §9).
 7. Power margin per zone: forecast load against forecast generation and available capacity (installed capacity minus
    published outages), as a simple adequacy indicator with its limits stated.
 

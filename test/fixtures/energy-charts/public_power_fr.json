@@ -1,0 +1,1 @@
+{"unix_seconds": [1796860800, 1796861700], "production_types": [{"name": "Nuclear", "data": [49602.4, 49606.9]}, {"name": "Battery", "data": [26.9, 46.6]}, {"name": "Wind onshore", "data": [6483.2, 6459.5]}, {"name": "Load", "data": [60167.2, 59536.0]}], "deprecated": false}
