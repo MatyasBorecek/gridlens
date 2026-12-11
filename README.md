@@ -70,7 +70,7 @@ gridlens analyse negative-prices --area DE-LU,CZ
 Export the redistributable series for the dashboard or for others:
 
 ```powershell
-gridlens export --public --format json --out export
+gridlens export --public --format json --out data/export
 ```
 
 `--format parquet` and `--format csv` work the same way. Without `--public`, the export also contains series whose
