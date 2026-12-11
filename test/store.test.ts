@@ -313,7 +313,7 @@ describe('store: files', () => {
     await a.upsert([hourly(T0, 2)]);
     await a.query(`UPDATE store_meta SET value = '0' WHERE key = 'schema_version'`);
     a.close();
-    await expect(Store.open(path, { readOnly: true })).rejects.toThrow(/schema version 0.*needs 1/);
+    await expect(Store.open(path, { readOnly: true })).rejects.toThrow(new RegExp(`schema version 0.*needs ${SCHEMA_VERSION}`));
     const b = await Store.open(path);
     expect((await b.query(`SELECT value FROM store_meta`)).rows).toEqual([{ value: String(SCHEMA_VERSION) }]);
     expect((await b.coverage())[0]?.points).toBe(2);
@@ -336,6 +336,8 @@ describe('store: files', () => {
     const a = await Store.open(path);
     await a.query('DROP VIEW coverage');
     await a.query('DROP TABLE points');
+    await a.query('DROP TABLE outages');
+    await a.query('DROP TABLE outage_fetches');
     await a.query('DROP TABLE store_meta');
     a.close();
     await expect(Store.open(path, { readOnly: true })).rejects.toThrow(/no schema version/);

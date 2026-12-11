@@ -1,9 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { DuckDBConnection, DuckDBInstance, DuckDBType } from '@duckdb/node-api';
-import { ConfigError } from '../core/errors.js';
+import { ConfigError, ParseError } from '../core/errors.js';
 import type { Licence } from '../core/licence.js';
 import type { MetricId, Unit } from '../core/metrics.js';
+import type { Outage, OutageAssetKind, OutageKind, OutageStatus } from '../core/outage.js';
 import {
   RESOLUTIONS,
   isCalendarResolution,
@@ -14,7 +15,7 @@ import {
 import { assertValidSeries, seriesKey, type Series, type SourceId } from '../core/series.js';
 import { DELIVERY_TIME_ZONE, addResolution, startOfCalendarPeriod, type Interval } from '../core/time.js';
 import { getZone } from '../core/zones.js';
-import { CREATE_STAGING, KEY_COLUMNS, MIGRATIONS, SCHEMA_VERSION } from './schema.js';
+import { CREATE_OUTAGE_STAGING, CREATE_STAGING, KEY_COLUMNS, MIGRATIONS, SCHEMA_VERSION } from './schema.js';
 
 /** In-memory database, for tests and throw-away work. */
 export const MEMORY_STORE = ':memory:';
@@ -90,6 +91,42 @@ export interface StoreReader {
   readSeries(key: SeriesKeyFields, range?: Interval): Promise<Series | undefined>;
 }
 
+/** Selects stored outages. Every field is optional; an empty filter reads every outage. */
+export interface OutageFilter {
+  source?: SourceId;
+  assetKind?: OutageAssetKind;
+  /** Bidding zone, or the `from` side of a transmission outage. */
+  area?: string;
+  /** The `to` side of a transmission outage. */
+  areaTo?: string;
+  /** Only outages that overlap `[range.start, range.end)`. */
+  range?: Interval;
+  /**
+   * Only the latest revision of every outage document (default true). The latest revision is chosen among every
+   * stored record of the document, before the other filters apply, so a superseded revision never comes back.
+   */
+  latestOnly?: boolean;
+}
+
+/** Read access to stored outages (design §4.3). `Store` implements it. */
+export interface OutageReader {
+  /** Stored outages that match `filter`, sorted by start, document id, revision, asset id. */
+  readOutages(filter?: OutageFilter): Promise<Outage[]>;
+}
+
+/** What one outage fetch asked for: a kind of asset in an area (or on a border). */
+export interface OutageFetchWindow {
+  source: SourceId;
+  assetKind: OutageAssetKind;
+  area: string;
+  areaTo?: string;
+}
+
+export interface OutageUpsertResult {
+  inserted: number;
+  updated: number;
+}
+
 /** Formats `Store.copyPoints` writes. */
 export type PointsFileFormat = 'parquet' | 'csv';
 
@@ -105,7 +142,7 @@ const ISO_FORMAT = `'%Y-%m-%dT%H:%M:%S.%gZ'`;
  * The local DuckDB store (design §7). Open with `Store.open`, always `close()` it: on Windows the database file
  * stays locked while it is open.
  */
-export class Store implements StoreReader {
+export class Store implements StoreReader, OutageReader {
   readonly path: string;
   readonly readOnly: boolean;
   readonly #instance: DuckDBInstance;
@@ -403,15 +440,194 @@ export class Store implements StoreReader {
 
   /** The parts of `range` that no stored point covers; what an incremental fetch still has to ask for. */
   async missingIntervals(selector: SeriesSelector, range: Interval): Promise<Interval[]> {
-    const covered = await this.coveredIntervals(selector, range);
-    const missing: Interval[] = [];
-    let cursor = range.start;
-    for (const c of covered) {
-      if (c.start > cursor) missing.push({ start: cursor, end: c.start });
-      cursor = Math.max(cursor, c.end);
+    return subtractIntervals(range, await this.coveredIntervals(selector, range));
+  }
+
+  /**
+   * Writes outage records. A record with the same key (source, asset kind, document, revision, area, border side,
+   * asset and window) is replaced; within one call the later record wins. The whole call is one transaction.
+   */
+  async upsertOutages(outages: readonly Outage[]): Promise<OutageUpsertResult> {
+    for (const o of outages) assertValidOutage(o);
+    if (this.readOnly) throw new ConfigError('The store is open read-only.');
+    return this.#serial(async () => {
+      if (outages.length === 0) return { inserted: 0, updated: 0 };
+      const fetchedAt = this.#now();
+      const c = this.#conn;
+      await c.run(CREATE_OUTAGE_STAGING);
+      try {
+        const app = await c.createAppender('outage_staging', 'main', 'temp');
+        try {
+          let seq = 0n;
+          for (const o of outages) {
+            app.appendBigInt(seq++);
+            app.appendVarchar(o.source);
+            app.appendVarchar(o.assetKind);
+            app.appendVarchar(o.area);
+            app.appendVarchar(o.areaTo ?? '');
+            app.appendVarchar(o.kind);
+            app.appendVarchar(o.status);
+            app.appendBigInt(BigInt(o.start));
+            app.appendBigInt(BigInt(o.end));
+            app.appendVarchar(o.documentId);
+            app.appendInteger(o.revision);
+            appendNullable(app, o.createdAt === null ? null : BigInt(o.createdAt));
+            app.appendVarchar(o.assetId ?? '');
+            appendNullable(app, o.assetName);
+            appendNullable(app, o.psrType);
+            appendNullable(app, o.nominalMw);
+            appendNullable(app, o.availableMw);
+            appendNullable(app, o.unavailableMw);
+            appendNullable(app, o.reason);
+            app.appendVarchar(o.licence.id);
+            app.appendVarchar(o.licence.attribution ?? '');
+            appendNullable(app, o.licence.url ?? null);
+            app.appendBoolean(o.licence.redistributable);
+            app.endRow();
+          }
+          app.flushSync();
+        } finally {
+          app.closeSync();
+        }
+        await c.run('BEGIN TRANSACTION');
+        try {
+          await c.run(`
+            CREATE OR REPLACE TEMP TABLE outage_dedup AS
+            SELECT * EXCLUDE (seq) FROM outage_staging
+            QUALIFY row_number() OVER (
+              PARTITION BY source, asset_kind, document_id, revision, area, area_to, asset_id, start_t, end_t
+              ORDER BY seq DESC) = 1`);
+          const existing = await c.runAndReadAll(`
+            SELECT count(*) FROM outage_dedup s JOIN outages o
+              ON o.source = s.source AND o.asset_kind = s.asset_kind AND o.document_id = s.document_id
+             AND o.revision = s.revision AND o.area = s.area AND o.area_to = s.area_to AND o.asset_id = s.asset_id
+             AND o.start_ts = epoch_ms(s.start_t)::TIMESTAMPTZ AND o.end_ts = epoch_ms(s.end_t)::TIMESTAMPTZ`);
+          const updated = Number(existing.getRowsJS()[0]?.[0] ?? 0);
+          const unique = await c.runAndReadAll('SELECT count(*) FROM outage_dedup');
+          const rows = Number(unique.getRowsJS()[0]?.[0] ?? 0);
+          await c.run(
+            `
+            INSERT INTO outages (source, asset_kind, area, area_to, kind, status, start_ts, end_ts, document_id,
+                                 revision, created_at, asset_id, asset_name, psr_type, nominal_mw, available_mw,
+                                 unavailable_mw, reason, licence, licence_attribution, licence_url, redistributable,
+                                 fetched_at)
+            SELECT source, asset_kind, area, area_to, kind, status, epoch_ms(start_t)::TIMESTAMPTZ,
+                   epoch_ms(end_t)::TIMESTAMPTZ, document_id, revision, epoch_ms(created_t)::TIMESTAMPTZ, asset_id,
+                   asset_name, psr_type, nominal_mw, available_mw, unavailable_mw, reason, licence,
+                   licence_attribution, licence_url, redistributable, epoch_ms($fetched::BIGINT)::TIMESTAMPTZ
+            FROM outage_dedup
+            ON CONFLICT DO UPDATE SET
+              kind = excluded.kind, status = excluded.status, created_at = excluded.created_at,
+              asset_name = excluded.asset_name, psr_type = excluded.psr_type, nominal_mw = excluded.nominal_mw,
+              available_mw = excluded.available_mw, unavailable_mw = excluded.unavailable_mw,
+              reason = excluded.reason, licence = excluded.licence,
+              licence_attribution = excluded.licence_attribution, licence_url = excluded.licence_url,
+              redistributable = excluded.redistributable, fetched_at = excluded.fetched_at`,
+            { fetched: fetchedAt },
+          );
+          await c.run('COMMIT');
+          return { inserted: rows - updated, updated };
+        } catch (err) {
+          await c.run('ROLLBACK').catch(() => undefined);
+          throw err;
+        }
+      } finally {
+        await c.run('DROP TABLE IF EXISTS temp.outage_dedup');
+        await c.run('DROP TABLE IF EXISTS temp.outage_staging');
+      }
+    });
+  }
+
+  readOutages(filter: OutageFilter = {}): Promise<Outage[]> {
+    const range = filter.range;
+    if (range !== undefined && range.end < range.start) {
+      return Promise.reject(new RangeError(`range end ${range.end} is before start ${range.start}`));
     }
-    if (cursor < range.end) missing.push({ start: cursor, end: range.end });
-    return missing;
+    return this.#serial(async () => {
+      const params: Record<string, string | number> = {};
+      const where: string[] = [];
+      const eq = (column: string, name: string, value: string | undefined): void => {
+        if (value === undefined) return;
+        params[name] = value;
+        where.push(`${column} = $${name}`);
+      };
+      eq('source', 'source', filter.source);
+      eq('asset_kind', 'asset_kind', filter.assetKind);
+      eq('area', 'area', filter.area);
+      eq('area_to', 'area_to', filter.areaTo);
+      if (range !== undefined) {
+        params.start = range.start;
+        params.end = range.end;
+        where.push('start_ts < epoch_ms($end::BIGINT)::TIMESTAMPTZ AND end_ts > epoch_ms($start::BIGINT)::TIMESTAMPTZ');
+      }
+      const latest =
+        filter.latestOnly === false
+          ? 'outages'
+          : `(SELECT * FROM outages QUALIFY revision = max(revision) OVER (PARTITION BY source, document_id))`;
+      const r = await this.#conn.runAndReadAll(
+        `SELECT source, asset_kind, area, area_to, kind, status, epoch_ms(start_ts) AS start_t,
+                epoch_ms(end_ts) AS end_t, document_id, revision, epoch_ms(created_at) AS created_t, asset_id,
+                asset_name, psr_type, nominal_mw, available_mw, unavailable_mw, reason, licence,
+                licence_attribution, licence_url, redistributable
+         FROM ${latest} o
+         ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
+         ORDER BY start_ts, document_id, revision, asset_id, area, area_to, end_ts`,
+        params,
+      );
+      return r.getRowObjectsJS().map((row): Outage => ({
+        source: String(row.source) as SourceId,
+        assetKind: String(row.asset_kind) as OutageAssetKind,
+        area: String(row.area),
+        ...(row.area_to !== '' ? { areaTo: String(row.area_to) } : {}),
+        kind: String(row.kind) as OutageKind,
+        status: String(row.status) as OutageStatus,
+        start: Number(row.start_t),
+        end: Number(row.end_t),
+        documentId: String(row.document_id),
+        revision: Number(row.revision),
+        createdAt: row.created_t === null ? null : Number(row.created_t),
+        assetId: row.asset_id === '' ? null : String(row.asset_id),
+        assetName: nullableString(row.asset_name),
+        psrType: nullableString(row.psr_type),
+        nominalMw: nullableNumber(row.nominal_mw),
+        availableMw: nullableNumber(row.available_mw),
+        unavailableMw: nullableNumber(row.unavailable_mw),
+        reason: nullableString(row.reason),
+        licence: rowLicence(row),
+      }));
+    });
+  }
+
+  /** Records that an outage fetch asked the source for `window` over `range`, whatever it returned. */
+  async recordOutageFetch(window: OutageFetchWindow, range: Interval): Promise<void> {
+    if (!(range.end > range.start)) throw new RangeError(`range end ${range.end} is not after start ${range.start}`);
+    if (this.readOnly) throw new ConfigError('The store is open read-only.');
+    return this.#serial(async () => {
+      await this.#conn.run(
+        `INSERT INTO outage_fetches VALUES ($source, $asset_kind, $area, $area_to,
+           epoch_ms($start::BIGINT)::TIMESTAMPTZ, epoch_ms($end::BIGINT)::TIMESTAMPTZ,
+           epoch_ms($fetched::BIGINT)::TIMESTAMPTZ)`,
+        { ...outageWindowParams(window), start: range.start, end: range.end, fetched: this.#now() },
+      );
+    });
+  }
+
+  /** The parts of `range` that no recorded outage fetch for `window` covers. */
+  async missingOutageIntervals(window: OutageFetchWindow, range: Interval): Promise<Interval[]> {
+    if (range.end < range.start) throw new RangeError(`range end ${range.end} is before start ${range.start}`);
+    const covered = await this.#serial(async () => {
+      const r = await this.#conn.runAndReadAll(
+        `SELECT epoch_ms(start_ts), epoch_ms(end_ts) FROM outage_fetches
+         WHERE source = $source AND asset_kind = $asset_kind AND area = $area AND area_to = $area_to
+           AND start_ts < epoch_ms($end::BIGINT)::TIMESTAMPTZ AND end_ts > epoch_ms($start::BIGINT)::TIMESTAMPTZ`,
+        { ...outageWindowParams(window), start: range.start, end: range.end },
+      );
+      return clipAndMerge(
+        r.getRowsJS().map(([s, e]) => ({ start: Number(s), end: Number(e) })),
+        range,
+      );
+    });
+    return subtractIntervals(range, covered);
   }
 
   /**
@@ -482,6 +698,56 @@ export class Store implements StoreReader {
         if (keys !== undefined) await c.run('DROP TABLE IF EXISTS temp.copy_keys');
       }
     });
+  }
+}
+
+/** The parts of `range` outside the sorted, merged `covered` intervals. */
+function subtractIntervals(range: Interval, covered: readonly Interval[]): Interval[] {
+  const missing: Interval[] = [];
+  let cursor = range.start;
+  for (const c of covered) {
+    if (c.start > cursor) missing.push({ start: cursor, end: c.start });
+    cursor = Math.max(cursor, c.end);
+  }
+  if (cursor < range.end) missing.push({ start: cursor, end: range.end });
+  return missing;
+}
+
+function outageWindowParams(w: OutageFetchWindow): Record<string, string> {
+  return { source: w.source, asset_kind: w.assetKind, area: w.area, area_to: w.areaTo ?? '' };
+}
+
+type Appender = Awaited<ReturnType<DuckDBConnection['createAppender']>>;
+
+function appendNullable(app: Appender, value: string | number | bigint | null): void {
+  if (value === null) app.appendNull();
+  else if (typeof value === 'bigint') app.appendBigInt(value);
+  else if (typeof value === 'number') app.appendDouble(value);
+  else app.appendVarchar(value);
+}
+
+function nullableString(value: unknown): string | null {
+  return value === null || value === undefined ? null : String(value);
+}
+
+function nullableNumber(value: unknown): number | null {
+  return value === null || value === undefined ? null : Number(value);
+}
+
+const ASSET_KINDS: readonly string[] = ['transmission', 'generation', 'production'];
+
+/** Throws `ParseError` when an outage record cannot be stored as it is. */
+function assertValidOutage(o: Outage): void {
+  const problems: string[] = [];
+  if (!ASSET_KINDS.includes(o.assetKind)) problems.push(`unknown asset kind '${o.assetKind}'`);
+  if (o.area === '') problems.push('empty area');
+  if (o.documentId === '') problems.push('empty document id');
+  if (!Number.isInteger(o.revision)) problems.push(`revision ${o.revision} is not an integer`);
+  if (!Number.isFinite(o.start) || !Number.isFinite(o.end) || !(o.end > o.start)) {
+    problems.push(`window ${o.start}..${o.end} is not a non-empty interval`);
+  }
+  if (problems.length > 0) {
+    throw new ParseError(`Outage ${o.documentId} revision ${o.revision}: ${problems.join('; ')}.`);
   }
 }
 
@@ -559,7 +825,7 @@ async function prepareSchema(conn: DuckDBConnection, path: string, readOnly: boo
   if (readOnly) {
     throw new ConfigError(
       `The store at ${path} has ${label}, but this gridlens needs ${SCHEMA_VERSION}. ` +
-        "Open it writable once (for example with 'gridlens fetch') to migrate it.",
+        "Open it writable once to migrate it: any 'gridlens fetch' does, also one for a range that is already stored (it sends no requests).",
     );
   }
   if (version === undefined && (await countTables(conn)) > 0) {

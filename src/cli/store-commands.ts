@@ -5,14 +5,22 @@ import { toIso } from '../core/time.js';
 import { createDefaultRegistry, createHttpClient } from '../sources/default.js';
 import { exportStore } from '../store/export.js';
 import { EXPORT_FORMATS, isExportFormat } from '../store/export-format.js';
-import { parseFetchConfig, resolveFetchSpec, runFetchJob, type FetchJob } from '../store/fetch.js';
+import {
+  parseFetchConfig,
+  resolveFetchSpec,
+  resolveOutageFetchSpec,
+  runFetchJob,
+  runOutageFetchJob,
+  type FetchJob,
+  type OutageFetchJob,
+} from '../store/fetch.js';
 import { Store, type QueryResult } from '../store/store.js';
 import { HELP_OPTION, UsageError, json, parse, table, type CliDeps, type Command, type Io } from './shared.js';
 
 export const DEFAULT_DB_PATH = 'data/gridlens.duckdb';
 
 /** The error for a command that needs a store file that is not there. */
-function missingStoreError(path: string): ConfigError {
+export function missingStoreError(path: string): ConfigError {
   return new ConfigError(`No store at ${path}. Run 'gridlens fetch' first.`);
 }
 
@@ -23,6 +31,8 @@ const FETCH_HELP = `  fetch      Download series into the local store; only miss
                --source <id> --metric <id> --area <A[,B..]> --from <date> [--to <date>]
                --area-to <zone>   target zone of flows and exchanges
                --psr-type <Bxx>   ENTSO-E production type
+               --outages <kind>   outages instead of a metric: generation, production or
+                                  transmission (transmission needs --area-to)
                --tz <zone>        time zone of plain dates (default UTC)
                --config <file>    read the jobs from a JSON config instead
                --refetch          download the whole range again
@@ -56,13 +66,13 @@ export const STORE_COMMANDS: readonly Command[] = [
   { name: 'export', help: EXPORT_HELP, run: exportCommand },
 ];
 
-function dbPath(flag: string | undefined, deps: CliDeps): string {
+export function dbPath(flag: string | undefined, deps: CliDeps): string {
   const env = deps.env ?? {};
   const fromEnv = env.GRIDLENS_DB?.trim();
   return resolve(flag ?? deps.dbPath ?? (fromEnv !== undefined && fromEnv !== '' ? fromEnv : DEFAULT_DB_PATH));
 }
 
-async function openReadOnly(path: string, externalAccess = true): Promise<Store | undefined> {
+export async function openReadOnly(path: string, externalAccess = true): Promise<Store | undefined> {
   if (!existsSync(path)) return undefined;
   return Store.open(path, { readOnly: true, externalAccess });
 }
@@ -71,6 +81,7 @@ async function fetchCommand(args: string[], io: Io, deps: CliDeps): Promise<numb
   const { values } = parse(args, {
     source: { type: 'string' },
     metric: { type: 'string' },
+    outages: { type: 'string' },
     area: { type: 'string' },
     'area-to': { type: 'string' },
     'psr-type': { type: 'string' },
@@ -90,8 +101,8 @@ async function fetchCommand(args: string[], io: Io, deps: CliDeps): Promise<numb
   const now = (deps.now ?? Date.now)();
   const registry = deps.registry ?? createDefaultRegistry();
   const sources = registry.list().map((a) => a.id);
-  const single = ['source', 'metric', 'area', 'area-to', 'psr-type', 'from', 'to'] as const;
-  let jobs: FetchJob[];
+  const single = ['source', 'metric', 'outages', 'area', 'area-to', 'psr-type', 'from', 'to'] as const;
+  let jobs: (FetchJob | OutageFetchJob)[];
   try {
     if (values.config !== undefined) {
       const given = single.filter((k) => values[k] !== undefined);
@@ -105,11 +116,28 @@ async function fetchCommand(args: string[], io: Io, deps: CliDeps): Promise<numb
         throw new ConfigError(`Cannot read the config ${values.config}: ${err instanceof Error ? err.message : String(err)}`);
       }
       jobs = parseFetchConfig(text, { now, sources, ...(values.tz !== undefined ? { timeZone: values.tz } : {}) });
+    } else if (values.outages !== undefined) {
+      if (values.metric !== undefined) throw new UsageError('Give either --metric or --outages, not both.');
+      if (values['psr-type'] !== undefined) throw new UsageError('--psr-type does not apply to --outages.');
+      for (const k of ['source', 'area', 'from'] as const) {
+        if (values[k] === undefined) throw new UsageError(`fetch --outages needs --${k}.`);
+      }
+      jobs = resolveOutageFetchSpec(
+        {
+          source: values.source as string,
+          assetKind: values.outages,
+          areas: splitAreas(values.area as string),
+          ...(values['area-to'] !== undefined ? { areaTo: values['area-to'] } : {}),
+          from: values.from as string,
+          ...(values.to !== undefined ? { to: values.to } : {}),
+        },
+        { now, sources, ...(values.tz !== undefined ? { timeZone: values.tz } : {}) },
+      );
     } else {
       for (const k of ['source', 'metric', 'area', 'from'] as const) {
         if (values[k] === undefined) throw new UsageError(`fetch needs --${k} (or --config <file>).`);
       }
-      const areas = (values.area as string).split(',').map((a) => a.trim()).filter((a) => a !== '');
+      const areas = splitAreas(values.area as string);
       jobs = resolveFetchSpec(
         {
           source: values.source as string,
@@ -141,6 +169,26 @@ async function fetchCommand(args: string[], io: Io, deps: CliDeps): Promise<numb
       try {
         const adapter = registry.get(job.source);
         if (adapter === undefined) throw new ConfigError(`No adapter for source '${job.source}'.`);
+        if ('assetKind' in job) {
+          const r = await runOutageFetchJob(store, adapter, job, { refetch: values.refetch, ctx });
+          results.push({
+            job: label,
+            requests: r.requested.length,
+            empty: r.empty,
+            outages: r.outages,
+            inserted: r.inserted,
+            updated: r.updated,
+          });
+          if (!values.json) {
+            io.stdout(
+              r.requested.length === 0
+                ? `${label}: up to date\n`
+                : `${label}: ${r.requested.length} request(s), ${r.inserted} new, ${r.updated} updated outage record(s)` +
+                    `${r.empty > 0 ? `, ${r.empty} without data` : ''}\n`,
+            );
+          }
+          continue;
+        }
         const r = await runFetchJob(store, adapter, job, { refetch: values.refetch, ctx });
         results.push({
           job: label,
@@ -171,10 +219,15 @@ async function fetchCommand(args: string[], io: Io, deps: CliDeps): Promise<numb
   return failed > 0 ? 1 : 0;
 }
 
-function jobLabel(job: FetchJob): string {
+function jobLabel(job: FetchJob | OutageFetchJob): string {
   const area = job.areaTo !== undefined ? `${job.area}>${job.areaTo}` : job.area;
+  if ('assetKind' in job) return `${job.source} outages.${job.assetKind} ${area} ${toIso(job.start)}..${toIso(job.end)}`;
   const psr = job.psrType !== undefined ? ` ${job.psrType}` : '';
   return `${job.source} ${job.metric} ${area}${psr} ${toIso(job.start)}..${toIso(job.end)}`;
+}
+
+function splitAreas(value: string): string[] {
+  return value.split(',').map((a) => a.trim()).filter((a) => a !== '');
 }
 
 async function statusCommand(args: string[], io: Io, deps: CliDeps): Promise<number> {
@@ -319,7 +372,7 @@ async function exportCommand(args: string[], io: Io, deps: CliDeps): Promise<num
   return 0;
 }
 
-async function closing<T>(store: Store, task: () => Promise<T>): Promise<T> {
+export async function closing<T>(store: Store, task: () => Promise<T>): Promise<T> {
   try {
     return await task();
   } finally {

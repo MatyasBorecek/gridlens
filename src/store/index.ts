@@ -2,6 +2,10 @@
 export { MEMORY_STORE, Store } from './store.js';
 export type {
   CoverageRow,
+  OutageFetchWindow,
+  OutageFilter,
+  OutageReader,
+  OutageUpsertResult,
   PointsFileFormat,
   QueryResult,
   SeriesKeyFields,
@@ -22,5 +26,21 @@ export {
   isExportFormat,
 } from './export-format.js';
 export type { ExportFormat, Manifest, ManifestLicence, ManifestSeries, SeriesFile } from './export-format.js';
-export { parseFetchConfig, resolveDate, resolveFetchSpec, runFetchJob } from './fetch.js';
-export type { FetchJob, FetchJobOptions, FetchJobResult, FetchSpec, ResolveOptions } from './fetch.js';
+export {
+  parseFetchConfig,
+  resolveDate,
+  resolveFetchSpec,
+  resolveOutageFetchSpec,
+  runFetchJob,
+  runOutageFetchJob,
+} from './fetch.js';
+export type {
+  FetchJob,
+  FetchJobOptions,
+  FetchJobResult,
+  FetchSpec,
+  OutageFetchJob,
+  OutageFetchJobResult,
+  OutageFetchSpec,
+  ResolveOptions,
+} from './fetch.js';

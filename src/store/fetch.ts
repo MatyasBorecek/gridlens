@@ -1,5 +1,6 @@
 import { ConfigError, NoDataError } from '../core/errors.js';
 import { METRICS, isMetricId, metricShapeIssue, type MetricId } from '../core/metrics.js';
+import type { OutageAssetKind } from '../core/outage.js';
 import { isSourceId, type SourceId } from '../core/series.js';
 import {
   addDays,
@@ -11,7 +12,7 @@ import {
   type Interval,
 } from '../core/time.js';
 import { getZone, isSyncArea } from '../core/zones.js';
-import type { FetchContext, SourceAdapter } from '../sources/types.js';
+import { isOutageSource, type FetchContext, type SourceAdapter } from '../sources/types.js';
 import type { Store } from './store.js';
 
 /** One series request of a fetch run: a metric in an area over `[start, end)` (epoch ms, UTC). */
@@ -94,6 +95,133 @@ export async function runFetchJob(
     result.updated += written.updated;
   }
   return result;
+}
+
+/** One outage request of a fetch run: outages of one asset kind in an area (or on a border) over `[start, end)`. */
+export interface OutageFetchJob {
+  source: SourceId;
+  assetKind: OutageAssetKind;
+  /** Bidding zone; for transmission the `from` side of the border. */
+  area: string;
+  /** Only and always for transmission: the `to` side of the border. */
+  areaTo?: string;
+  start: number;
+  end: number;
+}
+
+export interface OutageFetchJobResult {
+  job: OutageFetchJob;
+  /** Intervals sent to the adapter; empty when earlier fetches already covered the range. */
+  requested: Interval[];
+  /** Requests the source answered with "no data". */
+  empty: number;
+  /** Outage records received. */
+  outages: number;
+  inserted: number;
+  updated: number;
+}
+
+/**
+ * Fetches the outages of one job incrementally: asks the adapter only for the parts of the range that no earlier
+ * outage fetch of the same asset kind and area covered, stores every revision it gets and records the window. An
+ * outage is a document that can be revised after it was fetched; `refetch` asks for the whole range again and picks
+ * up later revisions. The adapter must implement `OutageSource`.
+ */
+export async function runOutageFetchJob(
+  store: Store,
+  adapter: SourceAdapter,
+  job: OutageFetchJob,
+  options: FetchJobOptions,
+): Promise<OutageFetchJobResult> {
+  if (adapter.id !== job.source) {
+    throw new ConfigError(`Adapter '${adapter.id}' cannot fetch source '${job.source}'.`);
+  }
+  if (!isOutageSource(adapter)) throw new ConfigError(`Source '${job.source}' does not publish outages.`);
+  if (!(job.end > job.start)) throw new ConfigError(`Empty range: ${toIso(job.start)} is not before ${toIso(job.end)}.`);
+  if ((job.assetKind === 'transmission') !== (job.areaTo !== undefined)) {
+    throw new ConfigError(
+      job.assetKind === 'transmission'
+        ? 'Transmission outages need the other side of the border (areaTo).'
+        : `${job.assetKind} outages take no areaTo.`,
+    );
+  }
+  const range = { start: job.start, end: job.end };
+  const window = {
+    source: job.source,
+    assetKind: job.assetKind,
+    area: job.area,
+    ...(job.areaTo !== undefined ? { areaTo: job.areaTo } : {}),
+  };
+  const requested = options.refetch ? [range] : await store.missingOutageIntervals(window, range);
+  const result: OutageFetchJobResult = { job, requested, empty: 0, outages: 0, inserted: 0, updated: 0 };
+  for (const interval of requested) {
+    try {
+      const outages = await adapter.fetchOutages({ ...window, start: interval.start, end: interval.end }, options.ctx);
+      const written = await store.upsertOutages(outages);
+      result.outages += outages.length;
+      result.inserted += written.inserted;
+      result.updated += written.updated;
+    } catch (err) {
+      if (!(err instanceof NoDataError)) throw err;
+      result.empty++;
+    }
+    await store.recordOutageFetch(window, interval);
+  }
+  return result;
+}
+
+/** Input of a single `gridlens fetch --outages` call. Dates as in `resolveDate`. */
+export interface OutageFetchSpec {
+  source: string;
+  assetKind: string;
+  areas: string[];
+  areaTo?: string;
+  from: string;
+  to?: string;
+}
+
+const OUTAGE_ASSET_KINDS: readonly OutageAssetKind[] = ['generation', 'production', 'transmission'];
+
+/** Validates an outage spec and expands it into jobs, one per area, like `resolveFetchSpec`. Throws `ConfigError`. */
+export function resolveOutageFetchSpec(
+  spec: OutageFetchSpec,
+  options: ResolveOptions = {},
+  label = 'fetch',
+): OutageFetchJob[] {
+  const timeZone = options.timeZone ?? 'UTC';
+  if (!isValidTimeZone(timeZone)) throw new ConfigError(`${label}: unknown time zone '${timeZone}'.`);
+  if (!isSourceId(spec.source) || (options.sources !== undefined && !options.sources.includes(spec.source))) {
+    throw new ConfigError(`${label}: unknown source '${spec.source}'.`);
+  }
+  const assetKind = spec.assetKind.trim().toLowerCase() as OutageAssetKind;
+  if (!OUTAGE_ASSET_KINDS.includes(assetKind)) {
+    throw new ConfigError(`${label}: unknown outage kind '${spec.assetKind}'; use ${OUTAGE_ASSET_KINDS.join(', ')}.`);
+  }
+  if (spec.areas.length === 0) throw new ConfigError(`${label}: no area given.`);
+  const areaTo = spec.areaTo === undefined ? undefined : checkArea(spec.areaTo, false, `${label}: areaTo`);
+  if (assetKind === 'transmission' && areaTo === undefined) {
+    throw new ConfigError(`${label}: transmission outages need the other side of the border (areaTo).`);
+  }
+  if (assetKind !== 'transmission' && areaTo !== undefined) {
+    throw new ConfigError(`${label}: ${assetKind} outages take no areaTo.`);
+  }
+  const start = resolveDate(spec.from, timeZone, `${label}: from`);
+  const now = options.now ?? Date.now();
+  const end =
+    spec.to === undefined
+      ? zonedMidnightUtc(addDays(localDate(now, timeZone), 1), timeZone)
+      : resolveDate(spec.to, timeZone, `${label}: to`);
+  if (!(end > start)) throw new ConfigError(`${label}: 'from' (${toIso(start)}) must be before 'to' (${toIso(end)}).`);
+  const seen = new Set<string>();
+  const jobs: OutageFetchJob[] = [];
+  for (const raw of spec.areas) {
+    const area = checkArea(raw, false, `${label}: area`);
+    if (seen.has(area)) continue;
+    seen.add(area);
+    if (area === areaTo) throw new ConfigError(`${label}: area and areaTo are both '${area}'.`);
+    jobs.push({ source: spec.source, assetKind, area, ...(areaTo !== undefined ? { areaTo } : {}), start, end });
+  }
+  return jobs;
 }
 
 /** Input of one entry of a fetch config, or of a single `gridlens fetch` call. Dates as in `resolveDate`. */

@@ -137,6 +137,8 @@ Sources left out on purpose:
 | Synchronous area of each zone (CE, Nordic, GB, IE, Baltic) | secondary | https://en.wikipedia.org/wiki/Synchronous_grid_of_Continental_Europe , https://en.wikipedia.org/wiki/Synchronous_grid_of_Northern_Europe |
 | Core flow-based go-live for delivery 9 Jun 2022; Nordic flow-based for delivery 30 Oct 2024 | unverified | |
 | SDAC harmonised price limits (+4000 / −500 EUR/MWh, later changes) | unverified; do not hard-code | |
+| Nominal frequency 50 Hz in the European synchronous areas; SOGL standard frequency range CE ±50 mHz, Nordic ±100 mHz, GB and IE/NI ±200 mHz (Regulation (EU) 2017/1485, Art. 127 and Annex III). Used only as context: the analysis bands are parameters | secondary (EUR-Lex unreachable; legal-text mirrors) | https://gesetze.legal/eu/vo_eu_2017_1485/127 , https://gesetze.legal/eu/vo_eu_2017_1485/anhang_iii , https://legislation.gov.uk/eur/2017/1485/annex/III/data.xht |
+| Deterministic frequency deviations around the full hour, linked to hourly schedule changes | official (from search results; PDFs not opened) | https://eepublicdownloads.entsoe.eu/clean-documents/pre2015/publications/entsoe/120222_Deterministic_Frequency_Deviations_joint_ENTSOE_Eurelectric_Report__Final_.pdf , https://consultations.entsoe.eu/system-development/deterministic_frequency_deviations_report/user_uploads/report_deterministic_frequency_deviations_final-draft-for-consultation.pdf |
 | Time zones of bidding zones (WET: GB, IE, PT; EET: FI, EE, LV, LT, RO, BG, GR, UA, MD; CET: others) | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/mappings.py |
 
 Left out of the zone registry in S1 because they could not be verified from a public source (add them only with a

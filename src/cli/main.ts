@@ -14,6 +14,7 @@ import {
   type Command,
   type Io,
 } from './shared.js';
+import { ANALYSE_COMMAND } from './analyse-command.js';
 import { STORE_COMMANDS, STORE_NOTE } from './store-commands.js';
 
 export { EXIT_OK, EXIT_RUNTIME, EXIT_USAGE, UsageError, type CliDeps, type Io };
@@ -34,6 +35,7 @@ const COMMANDS: readonly Command[] = [
   { name: 'zones', help: ZONES_HELP, run: (args, io) => zonesCommand(args, io) },
   { name: 'sources', help: SOURCES_HELP, run: sourcesCommand },
   ...STORE_COMMANDS,
+  ANALYSE_COMMAND,
 ];
 
 function help(): string {

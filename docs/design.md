@@ -362,7 +362,7 @@ CREATE TABLE points (
 - Upsert: every series is validated first (`assertValidSeries`), then all points of one call are written in one
   transaction (`INSERT ... ON CONFLICT DO UPDATE`); if the same point occurs twice in one call, the later series
   wins. A re-fetch replaces value, unit, licence and `fetched_at`.
-- `store_meta` holds `schema_version` (1). Opening a store reads it. Writable: a missing version on a file with no
+- `store_meta` holds `schema_version` (2; migration 2 adds the outage tables, S5). Opening a store reads it. Writable: a missing version on a file with no
   tables (a new file) or an older version runs the ordered `MIGRATIONS` up to the current version in one transaction;
   migration n takes version n-1 to n. A file that has tables but no version is not a gridlens store: `ConfigError`.
   Read-only: any other version than the current one is a `ConfigError` asking to open the store writable once
@@ -376,6 +376,12 @@ CREATE TABLE points (
   licence is a non-redistributable one, so it explains the flag; otherwise it is the licence of the latest fetch.
   Points keep their own licence, so Parquet and CSV exports carry it per point; the JSON export names one licence per
   series (a known limit when a source changes between two redistributable licences).
+- Outages (S5) live in `outages`, one row per record of §4.3, keyed by source, asset kind, document id, revision,
+  area, area_to, asset id and window. Every revision is kept; a re-fetch of the same key replaces the row.
+  `outage_fetches` records every window an outage fetch asked for, also when the source returned nothing.
+  `readOutages(filter)` returns the records of a source, asset kind, area and border (`areaTo`) whose window overlaps
+  a half-open range, by default only the highest revision of each document (`latestOnly: false` returns all).
+  Outages carry their licence like points do.
 
 ### Incremental fetch
 
@@ -391,6 +397,10 @@ others still run; exit code 1). Known limits, accepted for now:
 - After a fetch with `psrType`, a later fetch of the same range without `psrType` sees the range as covered.
 - Long ranges go to the adapter as one request; splitting them to the source's limits is the adapter's job.
 - Every gap inside the range is its own request.
+
+Outage fetches (`fetch --outages <kind>`, S5) work the same way on `outage_fetches`: the parts of `[from, to)` no
+recorded window covers are asked for, and the asked window is recorded even when the source has no outages in it. A
+later revision of an outage in an already fetched window needs `--refetch`.
 
 ### Export
 
@@ -461,7 +471,11 @@ gridlens fetch --config gridlens.config.json     # everything listed, only missi
 gridlens status [--json]                          # coverage per series
 gridlens sql "SELECT ..." [--format table|csv|json]
 gridlens export --format parquet|csv|json --out <dir> [--public] [--json]
-gridlens analyse <name> [options]                 # S5
+gridlens fetch --source entsoe --outages transmission|generation|production --area CZ [--area-to DE-LU]
+               --from 2025-01-01 [--to 2025-02-01] [--tz ..] [--refetch] [--json]    # S5
+gridlens analyse [--json]                         # list the analyses (S5)
+gridlens analyse <name> [--area CZ,DE-LU] [--area-to DE-LU] [--from ..] [--to ..] [--tz Europe/Brussels]
+               [--source entsoe] [--threshold 0.99] [--json] [--db <file>]
 ```
 
 - Exit codes: 0 ok, 1 runtime error, 2 usage error.
@@ -479,6 +493,11 @@ gridlens analyse <name> [options]                 # S5
 - Fetch config (`--config`): a JSON object. Top-level `from`, `to` and `timeZone` are defaults for every entry; each
   entry of `fetch` has `source`, `metric`, exactly one of `area` / `areas`, and optionally `areaTo`, `psrType`,
   `from`, `to`. Unknown fields are an error. `--tz` overrides the file's `timeZone`.
+- `analyse` reads the store only (read-only open) and prints tables or, with `--json`, the full result. Its `--tz`
+  defaults to `Europe/Brussels`, because analyses report CET delivery months; `fetch` defaults to UTC. Without
+  `--from` an analysis uses all stored data; `--to` defaults to the end of today, as in `fetch`. An unknown analysis is a usage error (exit 2); missing data is
+  a runtime error (exit 1) that names the series and the `gridlens fetch` command that stores it. Every result
+  carries the licences of its inputs and is redistributable only when all of them are.
 
 ```json
 {
@@ -540,6 +559,11 @@ plus a write-up in `docs/analyses/<name>.md` with the method, the result and its
    published outages), as a simple adequacy indicator with its limits stated.
 
 S5 also adds outage records to the store (a second table) because analyses 6 and 7 need them.
+
+Implemented as pure functions over `Series[]` and `Outage[]` (no DuckDB inside), loaded through `StoreReader` by the
+registry in `src/analyses/registry.ts`, which picks one source per series (ENTSO-E unless `--source` says otherwise)
+and states its choices in the result's `notes`. Write-ups: [docs/analyses/](analyses/README.md). Outages are used
+only as published: the latest revision of each active document, never a grid model or a capacity calculation.
 
 Analyses must run on fixtures in tests. Runs on real data are optional and depend on available keys.
 
