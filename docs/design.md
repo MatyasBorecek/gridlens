@@ -580,6 +580,14 @@ AGPL or an unclear licence: a schematic tile map is the default.
 - The dashboard has its own `web/package.json`; its dependencies do not count against the "few runtime
   dependencies" rule of the library and CLI.
 - It should look finished: consistent spacing and type scale, responsive layout, readable on a phone.
+- Data layer (`web/src/data/`): parses export format v1 and ignores unknown fields, refuses other versions, and gates
+  every series on its licence again in the client: a series whose licences are not all redistributable is hidden from
+  every view and the footer, even inside a public export. Times stay UTC; local time and the CET delivery day (23, 24
+  or 25 hours) are for display only. Mixed resolutions are merged with the finer one winning where they overlap.
+- Data source, in this order: `?data=<url>` (a folder with `manifest.json`), `./data/` next to `index.html` when served
+  over http(s), then the bundled sample (`web/sample/`, built from recorded keyless fixtures by `npm run sample`). The
+  user can also open an export folder from disk. The build is a single classic script with relative paths, so `dist/` also opens from
+  plain files.
 
 ## 12. Quality rules
 

@@ -5,6 +5,8 @@ coverage/
 .env.*
 !.env.example
 data/
+# The dashboard's data layer is source code, not a data dump.
+!web/src/data/
 *.duckdb
 *.parquet
 .DS_Store

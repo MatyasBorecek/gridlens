@@ -1,0 +1,3483 @@
+{
+  "format": "gridlens-export",
+  "version": 1,
+  "generatedAt": "2025-10-30T12:00:00.000Z",
+  "public": true,
+  "dataFormat": "json",
+  "licences": [
+    {
+      "id": "CC-BY-4.0",
+      "attribution": "Source: Energinet (www.energidataservice.dk)",
+      "url": "https://www.energidataservice.dk/terms-and-conditions",
+      "redistributable": true,
+      "sources": [
+        "energinet"
+      ]
+    },
+    {
+      "id": "CC-BY-4.0",
+      "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "redistributable": true,
+      "sources": [
+        "energy-charts"
+      ]
+    },
+    {
+      "id": "CC-BY-4.0",
+      "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "redistributable": true,
+      "sources": [
+        "energy-charts"
+      ]
+    },
+    {
+      "id": "NESO-OD-1.0",
+      "attribution": "Supported by National Energy SO Open Data",
+      "url": "https://www.neso.energy/data-portal/neso-open-licence",
+      "redistributable": true,
+      "sources": [
+        "neso"
+      ]
+    }
+  ],
+  "series": [
+    {
+      "file": "series/energinet.flow_physical.DK1.to-DE-LU.PT5M.json",
+      "key": "energinet|flow.physical|DK1|DE-LU||PT5M",
+      "source": "energinet",
+      "metric": "flow.physical",
+      "area": "DK1",
+      "areaTo": "DE-LU",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energinet.flow_physical.DK1.to-DK2.PT5M.json",
+      "key": "energinet|flow.physical|DK1|DK2||PT5M",
+      "source": "energinet",
+      "metric": "flow.physical",
+      "area": "DK1",
+      "areaTo": "DK2",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energinet.flow_physical.DK1.to-GB.PT5M.json",
+      "key": "energinet|flow.physical|DK1|GB||PT5M",
+      "source": "energinet",
+      "metric": "flow.physical",
+      "area": "DK1",
+      "areaTo": "GB",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energinet.flow_physical.DK1.to-NL.PT5M.json",
+      "key": "energinet|flow.physical|DK1|NL||PT5M",
+      "source": "energinet",
+      "metric": "flow.physical",
+      "area": "DK1",
+      "areaTo": "NL",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energinet.flow_physical.DK1.to-NO2.PT5M.json",
+      "key": "energinet|flow.physical|DK1|NO2||PT5M",
+      "source": "energinet",
+      "metric": "flow.physical",
+      "area": "DK1",
+      "areaTo": "NO2",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energinet.flow_physical.DK1.to-SE3.PT5M.json",
+      "key": "energinet|flow.physical|DK1|SE3||PT5M",
+      "source": "energinet",
+      "metric": "flow.physical",
+      "area": "DK1",
+      "areaTo": "SE3",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energinet.generation_actual.DK1.psr-B16.PT5M.json",
+      "key": "energinet|generation.actual|DK1||B16|PT5M",
+      "source": "energinet",
+      "metric": "generation.actual",
+      "area": "DK1",
+      "psrType": "B16",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energinet.generation_actual.DK1.psr-B18.PT5M.json",
+      "key": "energinet|generation.actual|DK1||B18|PT5M",
+      "source": "energinet",
+      "metric": "generation.actual",
+      "area": "DK1",
+      "psrType": "B18",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energinet.generation_actual.DK1.psr-B19.PT5M.json",
+      "key": "energinet|generation.actual|DK1||B19|PT5M",
+      "source": "energinet",
+      "metric": "generation.actual",
+      "area": "DK1",
+      "psrType": "B19",
+      "resolution": "PT5M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Source: Energinet (www.energidataservice.dk)",
+        "url": "https://www.energidataservice.dk/terms-and-conditions",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:55:00.000Z",
+      "count": 1129,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.AT.to-CH.PT15M.json",
+      "key": "energy-charts|flow.physical|AT|CH||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "AT",
+      "areaTo": "CH",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.AT.to-CZ.PT15M.json",
+      "key": "energy-charts|flow.physical|AT|CZ||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "AT",
+      "areaTo": "CZ",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.AT.to-DE-LU.PT15M.json",
+      "key": "energy-charts|flow.physical|AT|DE-LU||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "AT",
+      "areaTo": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.AT.to-HU.PT15M.json",
+      "key": "energy-charts|flow.physical|AT|HU||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "AT",
+      "areaTo": "HU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.AT.to-IT-NORD.PT15M.json",
+      "key": "energy-charts|flow.physical|AT|IT-NORD||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "AT",
+      "areaTo": "IT-NORD",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.AT.to-SI.PT15M.json",
+      "key": "energy-charts|flow.physical|AT|SI||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "AT",
+      "areaTo": "SI",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.BE.to-DE-LU.PT15M.json",
+      "key": "energy-charts|flow.physical|BE|DE-LU||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "BE",
+      "areaTo": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.BE.to-FR.PT15M.json",
+      "key": "energy-charts|flow.physical|BE|FR||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "BE",
+      "areaTo": "FR",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.BE.to-GB.PT15M.json",
+      "key": "energy-charts|flow.physical|BE|GB||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "BE",
+      "areaTo": "GB",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.BE.to-NL.PT15M.json",
+      "key": "energy-charts|flow.physical|BE|NL||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "BE",
+      "areaTo": "NL",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.CH.to-AT.PT15M.json",
+      "key": "energy-charts|flow.physical|CH|AT||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "CH",
+      "areaTo": "AT",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.CH.to-DE-LU.PT15M.json",
+      "key": "energy-charts|flow.physical|CH|DE-LU||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "CH",
+      "areaTo": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.CH.to-FR.PT15M.json",
+      "key": "energy-charts|flow.physical|CH|FR||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "CH",
+      "areaTo": "FR",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.CH.to-IT-NORD.PT15M.json",
+      "key": "energy-charts|flow.physical|CH|IT-NORD||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "CH",
+      "areaTo": "IT-NORD",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.CZ.to-AT.PT15M.json",
+      "key": "energy-charts|flow.physical|CZ|AT||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "CZ",
+      "areaTo": "AT",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.CZ.to-DE-LU.PT15M.json",
+      "key": "energy-charts|flow.physical|CZ|DE-LU||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "CZ",
+      "areaTo": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.CZ.to-PL.PT15M.json",
+      "key": "energy-charts|flow.physical|CZ|PL||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "CZ",
+      "areaTo": "PL",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.CZ.to-SK.PT15M.json",
+      "key": "energy-charts|flow.physical|CZ|SK||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "CZ",
+      "areaTo": "SK",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-AT.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|AT||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "AT",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-BE.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|BE||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "BE",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-CH.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|CH||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "CH",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-CZ.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|CZ||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "CZ",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-FR.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|FR||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "FR",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-NL.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|NL||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "NL",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-NO2.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|NO2||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "NO2",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-PL.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|PL||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "PL",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.DE-LU.to-SE4.PT15M.json",
+      "key": "energy-charts|flow.physical|DE-LU|SE4||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "DE-LU",
+      "areaTo": "SE4",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.FR.to-BE.PT15M.json",
+      "key": "energy-charts|flow.physical|FR|BE||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "FR",
+      "areaTo": "BE",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.FR.to-CH.PT15M.json",
+      "key": "energy-charts|flow.physical|FR|CH||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "FR",
+      "areaTo": "CH",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.FR.to-DE-LU.PT15M.json",
+      "key": "energy-charts|flow.physical|FR|DE-LU||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "FR",
+      "areaTo": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.FR.to-ES.PT15M.json",
+      "key": "energy-charts|flow.physical|FR|ES||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "FR",
+      "areaTo": "ES",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.FR.to-GB.PT15M.json",
+      "key": "energy-charts|flow.physical|FR|GB||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "FR",
+      "areaTo": "GB",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.FR.to-IT-NORD.PT15M.json",
+      "key": "energy-charts|flow.physical|FR|IT-NORD||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "FR",
+      "areaTo": "IT-NORD",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.NL.to-BE.PT15M.json",
+      "key": "energy-charts|flow.physical|NL|BE||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "NL",
+      "areaTo": "BE",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.NL.to-DE-LU.PT15M.json",
+      "key": "energy-charts|flow.physical|NL|DE-LU||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "NL",
+      "areaTo": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.NL.to-DK1.PT15M.json",
+      "key": "energy-charts|flow.physical|NL|DK1||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "NL",
+      "areaTo": "DK1",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.NL.to-GB.PT15M.json",
+      "key": "energy-charts|flow.physical|NL|GB||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "NL",
+      "areaTo": "GB",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.NL.to-NO2.PT15M.json",
+      "key": "energy-charts|flow.physical|NL|NO2||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "NL",
+      "areaTo": "NO2",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.PL.to-CZ.PT15M.json",
+      "key": "energy-charts|flow.physical|PL|CZ||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "PL",
+      "areaTo": "CZ",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.PL.to-DE-LU.PT15M.json",
+      "key": "energy-charts|flow.physical|PL|DE-LU||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "PL",
+      "areaTo": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.PL.to-LT.PT15M.json",
+      "key": "energy-charts|flow.physical|PL|LT||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "PL",
+      "areaTo": "LT",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.PL.to-SE4.PT15M.json",
+      "key": "energy-charts|flow.physical|PL|SE4||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "PL",
+      "areaTo": "SE4",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.flow_physical.PL.to-SK.PT15M.json",
+      "key": "energy-charts|flow.physical|PL|SK||PT15M",
+      "source": "energy-charts",
+      "metric": "flow.physical",
+      "area": "PL",
+      "areaTo": "SK",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.frequency.CE.PT1S.json",
+      "key": "energy-charts|frequency|CE|||PT1S",
+      "source": "energy-charts",
+      "metric": "frequency",
+      "area": "CE",
+      "resolution": "PT1S",
+      "unit": "Hz",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-27T10:00:00.000Z",
+      "last": "2025-10-27T10:59:59.000Z",
+      "count": 3600,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B01.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B01|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B01",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B04.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B04|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B04",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B09.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B09|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B09",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B10.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B10|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B10",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B11.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B11|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B11",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B12.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B12|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B12",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B16.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B16|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B16",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B17.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B17|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B17",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B19.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B19|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B19",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.AT.psr-B20.PT15M.json",
+      "key": "energy-charts|generation.actual|AT||B20|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "AT",
+      "psrType": "B20",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B01.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B01|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B01",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B04.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B04|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B04",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B06.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B06|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B06",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B10.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B10|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B10",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B11.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B11|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B11",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B14.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B14|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B14",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B16.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B16|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B16",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B17.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B17|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B17",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B18.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B18|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B18",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B19.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B19|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B19",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.BE.psr-B20.PT60M.json",
+      "key": "energy-charts|generation.actual|BE||B20|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "BE",
+      "psrType": "B20",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CH.psr-B10.PT60M.json",
+      "key": "energy-charts|generation.actual|CH||B10|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CH",
+      "psrType": "B10",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CH.psr-B11.PT60M.json",
+      "key": "energy-charts|generation.actual|CH||B11|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CH",
+      "psrType": "B11",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CH.psr-B12.PT60M.json",
+      "key": "energy-charts|generation.actual|CH||B12|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CH",
+      "psrType": "B12",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CH.psr-B14.PT60M.json",
+      "key": "energy-charts|generation.actual|CH||B14|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CH",
+      "psrType": "B14",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CH.psr-B16.PT60M.json",
+      "key": "energy-charts|generation.actual|CH||B16|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CH",
+      "psrType": "B16",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CH.psr-B19.PT60M.json",
+      "key": "energy-charts|generation.actual|CH||B19|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CH",
+      "psrType": "B19",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CH.psr-B20.PT60M.json",
+      "key": "energy-charts|generation.actual|CH||B20|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CH",
+      "psrType": "B20",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B01.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B01|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B01",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B02.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B02|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B02",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B04.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B04|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B04",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B05.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B05|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B05",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B06.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B06|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B06",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B10.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B10|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B10",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B11.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B11|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B11",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B12.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B12|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B12",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B14.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B14|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B14",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B15.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B15|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B15",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B16.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B16|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B16",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B17.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B17|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B17",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B19.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B19|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B19",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.CZ.psr-B20.PT15M.json",
+      "key": "energy-charts|generation.actual|CZ||B20|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "CZ",
+      "psrType": "B20",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B01.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B01|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B01",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B02.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B02|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B02",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B03.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B03|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B03",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B04.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B04|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B04",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B05.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B05|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B05",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B06.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B06|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B06",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B09.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B09|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B09",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B10.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B10|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B10",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B11.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B11|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B11",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B12.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B12|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B12",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B16.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B16|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B16",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B17.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B17|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B17",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B18.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B18|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B18",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B19.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B19|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B19",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.DE-LU.psr-B20.PT15M.json",
+      "key": "energy-charts|generation.actual|DE-LU||B20|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "DE-LU",
+      "psrType": "B20",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B01.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B01|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B01",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B04.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B04|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B04",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B06.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B06|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B06",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B10.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B10|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B10",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B11.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B11|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B11",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B12.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B12|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B12",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B14.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B14|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B14",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B16.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B16|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B16",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B17.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B17|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B17",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B18.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B18|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B18",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.FR.psr-B19.PT60M.json",
+      "key": "energy-charts|generation.actual|FR||B19|PT60M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "FR",
+      "psrType": "B19",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 1
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B01.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B01|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B01",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B04.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B04|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B04",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B05.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B05|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B05",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B14.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B14|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B14",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B16.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B16|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B16",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B17.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B17|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B17",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B18.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B18|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B18",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B19.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B19|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B19",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.NL.psr-B20.PT15M.json",
+      "key": "energy-charts|generation.actual|NL||B20|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "NL",
+      "psrType": "B20",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B01.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B01|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B01",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B02.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B02|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B02",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B03.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B03|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B03",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B04.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B04|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B04",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B05.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B05|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B05",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B06.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B06|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B06",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B10.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B10|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B10",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B11.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B11|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B11",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B12.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B12|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B12",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B15.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B15|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B15",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B16.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B16|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B16",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B19.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B19|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B19",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.generation_actual.PL.psr-B20.PT15M.json",
+      "key": "energy-charts|generation.actual|PL||B20|PT15M",
+      "source": "energy-charts",
+      "metric": "generation.actual",
+      "area": "PL",
+      "psrType": "B20",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.load_actual.AT.PT15M.json",
+      "key": "energy-charts|load.actual|AT|||PT15M",
+      "source": "energy-charts",
+      "metric": "load.actual",
+      "area": "AT",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.load_actual.BE.PT60M.json",
+      "key": "energy-charts|load.actual|BE|||PT60M",
+      "source": "energy-charts",
+      "metric": "load.actual",
+      "area": "BE",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.load_actual.CH.PT60M.json",
+      "key": "energy-charts|load.actual|CH|||PT60M",
+      "source": "energy-charts",
+      "metric": "load.actual",
+      "area": "CH",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.load_actual.CZ.PT15M.json",
+      "key": "energy-charts|load.actual|CZ|||PT15M",
+      "source": "energy-charts",
+      "metric": "load.actual",
+      "area": "CZ",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.load_actual.DE-LU.PT15M.json",
+      "key": "energy-charts|load.actual|DE-LU|||PT15M",
+      "source": "energy-charts",
+      "metric": "load.actual",
+      "area": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.load_actual.FR.PT60M.json",
+      "key": "energy-charts|load.actual|FR|||PT60M",
+      "source": "energy-charts",
+      "metric": "load.actual",
+      "area": "FR",
+      "resolution": "PT60M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.load_actual.NL.PT15M.json",
+      "key": "energy-charts|load.actual|NL|||PT15M",
+      "source": "energy-charts",
+      "metric": "load.actual",
+      "area": "NL",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.load_actual.PL.PT15M.json",
+      "key": "energy-charts|load.actual|PL|||PT15M",
+      "source": "energy-charts",
+      "metric": "load.actual",
+      "area": "PL",
+      "resolution": "PT15M",
+      "unit": "MW",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info (Fraunhofer ISE), CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.AT.PT15M.json",
+      "key": "energy-charts|price.dayAhead|AT|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "AT",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.BE.PT15M.json",
+      "key": "energy-charts|price.dayAhead|BE|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "BE",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.CH.PT60M.json",
+      "key": "energy-charts|price.dayAhead|CH|||PT60M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "CH",
+      "resolution": "PT60M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:00:00.000Z",
+      "count": 96,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.CZ.PT15M.json",
+      "key": "energy-charts|price.dayAhead|CZ|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "CZ",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.DE-LU.PT15M.json",
+      "key": "energy-charts|price.dayAhead|DE-LU|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "DE-LU",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-09-30T22:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 2600,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.DE-LU.PT60M.json",
+      "key": "energy-charts|price.dayAhead|DE-LU|||PT60M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "DE-LU",
+      "resolution": "PT60M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-09-29T00:00:00.000Z",
+      "last": "2025-09-30T21:00:00.000Z",
+      "count": 46,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.DK1.PT15M.json",
+      "key": "energy-charts|price.dayAhead|DK1|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "DK1",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.DK2.PT15M.json",
+      "key": "energy-charts|price.dayAhead|DK2|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "DK2",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.FR.PT15M.json",
+      "key": "energy-charts|price.dayAhead|FR|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "FR",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.NL.PT15M.json",
+      "key": "energy-charts|price.dayAhead|NL|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "NL",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.NO2.PT15M.json",
+      "key": "energy-charts|price.dayAhead|NO2|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "NO2",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.PL.PT15M.json",
+      "key": "energy-charts|price.dayAhead|PL|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "PL",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/energy-charts.price_dayAhead.SE4.PT15M.json",
+      "key": "energy-charts|price.dayAhead|SE4|||PT15M",
+      "source": "energy-charts",
+      "metric": "price.dayAhead",
+      "area": "SE4",
+      "resolution": "PT15M",
+      "unit": "EUR/MWh",
+      "licence": {
+        "id": "CC-BY-4.0",
+        "attribution": "Energy-Charts.info; CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:45:00.000Z",
+      "count": 384,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.frequency.GB.PT1S.json",
+      "key": "neso|frequency|GB|||PT1S",
+      "source": "neso",
+      "metric": "frequency",
+      "area": "GB",
+      "resolution": "PT1S",
+      "unit": "Hz",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-27T10:00:00.000Z",
+      "last": "2025-10-27T10:59:59.000Z",
+      "count": 3600,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.generation_actual.GB.psr-B01.PT30M.json",
+      "key": "neso|generation.actual|GB||B01|PT30M",
+      "source": "neso",
+      "metric": "generation.actual",
+      "area": "GB",
+      "psrType": "B01",
+      "resolution": "PT30M",
+      "unit": "MW",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:30:00.000Z",
+      "count": 192,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.generation_actual.GB.psr-B04.PT30M.json",
+      "key": "neso|generation.actual|GB||B04|PT30M",
+      "source": "neso",
+      "metric": "generation.actual",
+      "area": "GB",
+      "psrType": "B04",
+      "resolution": "PT30M",
+      "unit": "MW",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:30:00.000Z",
+      "count": 192,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.generation_actual.GB.psr-B05.PT30M.json",
+      "key": "neso|generation.actual|GB||B05|PT30M",
+      "source": "neso",
+      "metric": "generation.actual",
+      "area": "GB",
+      "psrType": "B05",
+      "resolution": "PT30M",
+      "unit": "MW",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:30:00.000Z",
+      "count": 192,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.generation_actual.GB.psr-B10.PT30M.json",
+      "key": "neso|generation.actual|GB||B10|PT30M",
+      "source": "neso",
+      "metric": "generation.actual",
+      "area": "GB",
+      "psrType": "B10",
+      "resolution": "PT30M",
+      "unit": "MW",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:30:00.000Z",
+      "count": 192,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.generation_actual.GB.psr-B14.PT30M.json",
+      "key": "neso|generation.actual|GB||B14|PT30M",
+      "source": "neso",
+      "metric": "generation.actual",
+      "area": "GB",
+      "psrType": "B14",
+      "resolution": "PT30M",
+      "unit": "MW",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:30:00.000Z",
+      "count": 192,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.generation_actual.GB.psr-B16.PT30M.json",
+      "key": "neso|generation.actual|GB||B16|PT30M",
+      "source": "neso",
+      "metric": "generation.actual",
+      "area": "GB",
+      "psrType": "B16",
+      "resolution": "PT30M",
+      "unit": "MW",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:30:00.000Z",
+      "count": 192,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.generation_actual.GB.psr-B20.PT30M.json",
+      "key": "neso|generation.actual|GB||B20|PT30M",
+      "source": "neso",
+      "metric": "generation.actual",
+      "area": "GB",
+      "psrType": "B20",
+      "resolution": "PT30M",
+      "unit": "MW",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:30:00.000Z",
+      "count": 192,
+      "nulls": 0
+    },
+    {
+      "file": "series/neso.load_actual.GB.PT30M.json",
+      "key": "neso|load.actual|GB|||PT30M",
+      "source": "neso",
+      "metric": "load.actual",
+      "area": "GB",
+      "resolution": "PT30M",
+      "unit": "MW",
+      "licence": {
+        "id": "NESO-OD-1.0",
+        "attribution": "Supported by National Energy SO Open Data",
+        "url": "https://www.neso.energy/data-portal/neso-open-licence",
+        "redistributable": true
+      },
+      "first": "2025-10-24T00:00:00.000Z",
+      "last": "2025-10-27T23:30:00.000Z",
+      "count": 192,
+      "nulls": 0
+    }
+  ]
+}
