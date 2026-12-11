@@ -1,0 +1,92 @@
+# Sources
+
+Every piece of domain knowledge used in gridlens points to a public source listed here. Checked on 11 Dec 2026 unless
+stated otherwise.
+
+Status tags:
+
+- **official**: read on the publisher's own page.
+- **ref-impl**: taken from the source code of a public open-source client (not copied, only used as evidence of API
+  behaviour).
+- **secondary**: third-party article or documentation.
+- **unverified**: not confirmed yet. Code must not depend on it until someone checks it and updates this file.
+
+When a session uses a fact tagged *unverified*, it verifies it first, adds the link and changes the tag.
+
+## 1. ENTSO-E Transparency Platform
+
+| Fact | Status | Source |
+|---|---|---|
+| Base URL `https://web-api.tp.entsoe.eu/api` (keep it configurable) | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/entsoe.py |
+| Token: register, e-mail transparency@entsoe.eu with subject "Restful API access", then generate the token in account settings; takes days | secondary | https://github.com/rabinage/entsoe-api-node/blob/main/README.md |
+| Token is sent as query parameter `securityToken`; `periodStart` / `periodEnd` are UTC `yyyyMMddHHmm` | ref-impl | entsoe.py (above) |
+| Limit 400 requests per minute; HTTP 429 and a 10-minute ban when exceeded; retrying during the ban extends it | official (limit), secondary (ban) | https://transparencyplatform.zendesk.com/hc/en-us/articles/12783148966036-API-Rate-Limit-Part-1 , https://apis.io/rate-limits/entso-e/entso-e-rate-limits/ |
+| One request covers at most one year; at most 100 TimeSeries or documents per response; `offset` paging | official | https://documenter.getpostman.com/view/7009892/2s93JtP3F6 |
+| Request parameters per dataset (documentType, processType, domains), see `docs/design.md` §6 | ref-impl | entsoe.py (above) |
+| psrType codes B01–B25 | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/mappings.py |
+| Bidding-zone EIC codes | ref-impl, to be cross-checked against the official list | mappings.py (above), https://www.entsoe.eu/data/energy-identification-codes-eic/eic-approved-codes/ |
+| XML: TimeSeries > Period (`timeInterval`, `resolution`) > Point (`position`, value) | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/series_parsers.py |
+| curveType A01: every position present. A03: a missing position repeats the previous value | official (PDF) | https://eepublicdownloads.entsoe.eu/clean-documents/EDI/Library/cim_based/Introduction_of_different_Timeseries_possibilities__curvetypes__with_ENTSO-E_electronic_document_v1.4.pdf |
+| "No matching data found" arrives as `Acknowledgement_MarketDocument`, often with HTTP 200 | ref-impl | entsoe.py (above) |
+| Some document types return a ZIP of XML files | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/parsers.py |
+| One response can mix resolutions (PT15M, PT30M, PT60M) | ref-impl | entsoe.py (above) |
+| Root element names (`Publication_MarketDocument`, `GL_MarketDocument`) | unverified | |
+| Token in a Bearer header | unverified | |
+
+### Licence
+
+| Fact | Status | Source |
+|---|---|---|
+| TSOs release data under an open licence since 2019 | official | https://www.entsoe.eu/news/2019/02/01/tsos-increase-number-of-open-data-available-through-entso-e-s-transparency-platform/ |
+| Free re-use applies to a "List of Data Available for Free Re-use" | official | https://annualreport2020.entsoe.eu/transparency-regulation |
+| Day-ahead and intraday prices are not on that list; they belong to the power exchanges and re-use needs their agreement | secondary | https://speakerdeck.com/voltstack/can-you-republish-european-power-prices |
+| Official Terms of Use text and attribution wording | unverified | |
+
+Consequence: ENTSO-E prices are stored with `redistributable: false` until the official terms are read.
+
+## 2. National and regional sources
+
+| Source | Fact | Status | Source |
+|---|---|---|---|
+| Energy-Charts | API `https://api.energy-charts.info`, no key; endpoints `public_power`, `total_power`, `installed_power`, `price`, `cbet`, `cbpf`, `frequency`, `ren_share`, `signal` | official | https://api.energy-charts.info/ |
+| Energy-Charts | Default licence CC BY 4.0; day-ahead prices are CC BY only for some zones, others are for private and internal use; each response carries a `license` field | official | https://api.energy-charts.info/ |
+| Energy-Charts | Rate limit per IP and endpoint, honour `Retry-After`; timestamps mark the period start | unverified (exact numbers) | https://api.energy-charts.info/ |
+| Energinet | API `https://api.energidataservice.dk/dataset/{name}`, no key, CC BY 4.0 | unverified (terms page) | https://www.energidataservice.dk/ |
+| NESO | CKAN API `https://api.neso.energy/api/3/action/datastore_search`, no key, NESO Open Licence; system frequency at 1 s | unverified (licence text) | https://www.neso.energy/data-portal |
+| ODRÉ | `https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-tr`, no key, Licence Ouverte 2.0 | unverified (licence text) | https://odre.opendatasoft.com/ |
+| Fingrid | Base `https://data.fingrid.fi/api`, key in header `x-api-key`; 10 000 requests per 24 h and 1 request per 2 s | official | https://data.fingrid.fi/en/instructions |
+| Fingrid | Endpoints `/datasets`, `/datasets/{id}`, `/datasets/{id}/data`, `/data?datasets=`; response `data[] {datasetId, startTime, endTime, value}` plus `pagination` | official (probed) | https://data.fingrid.fi/en/datasets/177 |
+| Fingrid | Query parameters `startTime`, `endTime`, `format`, `page`, `pageSize` (max 20 000), `sortBy`, `sortOrder` | secondary | https://github.com/sloul1/fingrid-opendata , https://github.com/cran/finnishgrid |
+| Fingrid | CC BY 4.0, attribution "Source Fingrid / data.fingrid.fi, license CC 4.0 BY" | official | https://data.fingrid.fi/en/about |
+| Fingrid | Dataset ids: frequency 177; consumption 124 / 193; production 74 / 192; wind 75 / 181; cross-border 60, 61, 55, 57 | official | https://data.fingrid.fi/en/datasets/{id} |
+
+Sources left out on purpose:
+
+- Nord Pool, electricityMaps: licence does not allow publication.
+- Elexon: licence not verified.
+- SMARD, Statnett: unofficial endpoints.
+- electricitymaps-contrib `world.geojson`: AGPL-3.0, not compatible with the plan.
+
+## 3. Market and system facts
+
+| Fact | Status | Source |
+|---|---|---|
+| SDAC moved to a 15-minute market time unit for delivery day 1 Oct 2025 | official | https://nemo-committee.eu/assets/files/15-minute-mtu-in-sdac-was-implemented.pdf , https://www.ote-cr.cz/en/about-ote/ote-news/market-coupling-steering-committee-confirms-go-live-of-15-minute-mtu-in-sdac-on-trading-day-30-september-2025-for-delivery-day-1-october-2025 |
+| The SDAC delivery day runs 00:00–24:00 CET/CEST; DST days have 23 or 25 hours | unverified | |
+| DE-AT-LU split on 1 Oct 2018; I-SEM go-live 1 Oct 2018 | unverified | |
+| Italian zones changed in 2021 (Calabria created, Rossano removed) | unverified | |
+| GB stopped publishing on the Transparency Platform in 2021 | unverified | |
+| Ukraine and Moldova synchronised with continental Europe on 16 Mar 2022 | unverified | |
+| Baltic states synchronised with continental Europe on 9 Feb 2025 | unverified | |
+| Core flow-based go-live for delivery 9 Jun 2022; Nordic flow-based for delivery 30 Oct 2024 | unverified | |
+| SDAC harmonised price limits (+4000 / −500 EUR/MWh, later changes) | unverified; do not hard-code | |
+| Time zones of bidding zones (WET: GB, IE, PT; EET: FI, EE, LV, LT, RO, BG, GR; CET: others) | unverified | |
+
+## 4. Software
+
+| Fact | Status | Source |
+|---|---|---|
+| `@duckdb/node-api` is the current DuckDB client for Node; the old `duckdb` package is deprecated; prebuilt binaries for Windows, Linux, macOS | official | https://duckdb.org/docs/stable/clients/node_neo/overview , https://www.npmjs.com/package/@duckdb/node-api |
+| Minimum Node version of `@duckdb/node-api` | unverified (S3 checks it in CI on Node 20) | |
+| `fast-xml-parser` v5, MIT | official | https://www.npmjs.com/package/fast-xml-parser |
+| Existing Node clients (`entsoe-api-node`, `entsoe-api-client`) have no storage, CLI or cross-source model | official (package pages) | https://www.npmjs.com/package/entsoe-api-node , https://www.npmjs.com/package/entsoe-api-client |

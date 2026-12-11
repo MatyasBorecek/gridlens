@@ -1,0 +1,294 @@
+# gridlens design
+
+Authoritative technical description. Sessions S1–S7 implement it and keep it true: when the code has to differ, the
+session changes this file in the same commit and says why.
+
+Facts about APIs and markets come from `docs/sources.md`. Anything tagged *unverified* there must be checked before
+code depends on it.
+
+## 1. Scope
+
+gridlens reads public European power-system and market data, stores it locally and analyses it.
+
+- Backbone: ENTSO-E Transparency Platform (all European bidding zones).
+- Optional adapters: Energy-Charts, Energinet, NESO, ODRÉ, Fingrid.
+- Out of scope: bidding, activation, optimisation, settlement, forecasting models, any write access to a market system.
+
+Three deliverables in one repository:
+
+1. a TypeScript library (`src/`),
+2. a CLI `gridlens` (`src/cli`),
+3. a static dashboard (`web/`, built from exported data, no backend).
+
+## 2. Repository layout
+
+```
+src/
+  core/        series model, time, resolution, zones, licences, errors
+  http/        fetch wrapper: retry, rate limit, period chunking
+  sources/
+    entsoe/    S2
+    energy-charts/ energinet/ neso/ odre/ fingrid/    S4
+  store/       DuckDB + Parquet (S3)
+  cli/         commands (S1 shell, S3 real commands)
+  analyses/    S5
+  index.ts     public API
+test/
+  fixtures/<source>/   recorded or synthetic API responses
+scripts/       record-fixtures, prepublish-check
+web/           dashboard (S6), own package.json
+docs/          design.md, sources.md, sessions.md, analyses/
+```
+
+## 3. Toolchain
+
+- Node >= 20, ESM only (`"type": "module"`), TypeScript with `strict`, `noUncheckedIndexedAccess`,
+  `noImplicitOverride`, `noFallthroughCasesInSwitch`, `module` / `moduleResolution` `NodeNext`, target ES2022.
+- `tsconfig.json` for type-checking everything, `tsconfig.build.json` for `src` -> `dist` with declarations.
+- Scripts: `clean`, `typecheck`, `build`, `test`, `test:coverage`.
+- Tests: vitest. No network in tests; every HTTP call goes through an injectable `fetch`.
+- CI: GitHub Actions, `npm ci` -> typecheck -> build -> test -> CLI smoke test. Matrix ubuntu and windows on Node 20
+  and 22, macOS on Node 22 only (private repository, macOS minutes are expensive). Actions pinned to commit SHAs.
+- Runtime dependencies stay few: `fast-xml-parser` (S2), `@duckdb/node-api` (S3). CLI arguments use `node:util`
+  `parseArgs`. Anything else needs a reason written in the commit message.
+- Windows must work: no shell-specific scripts, paths through `node:path`, line endings left to git.
+
+## 4. Core model
+
+### 4.1 Time
+
+- All instants are UTC. In memory a point's time is epoch milliseconds (`number`); in JSON and the store it is an
+  ISO 8601 string or `TIMESTAMPTZ`.
+- A timestamp always marks the **start** of its period.
+- Intervals are half-open `[start, end)`.
+- `Resolution` is an ISO 8601 duration from a closed set: `PT1S`, `PT10S`, `PT1M`, `PT3M`, `PT5M`, `PT15M`, `PT30M`,
+  `PT60M`, `P1D`, `P1M`, `P1Y`. Calendar resolutions (`P1D` and longer) are never treated as fixed lengths.
+- Local time is used only for display and for the delivery day. Conversion uses `Intl.DateTimeFormat` with IANA zone
+  names; no date library.
+- **Delivery day**: the day in `Europe/Brussels` time (CET/CEST), 00:00 to 24:00. `deliveryDay(date)` returns the UTC
+  interval; it is 23 hours long on the spring DST day and 25 hours on the autumn one. Helpers return the number of
+  periods for a resolution (92 / 96 / 100 quarter-hours).
+- Zones outside CET (for example FI, GB, PT) have their own local day for display, but market data follows the CET
+  delivery day.
+
+### 4.2 Series
+
+```ts
+interface Series {
+  source: SourceId;          // 'entsoe' | 'energy-charts' | ...
+  metric: MetricId;
+  area: string;              // zone code from the registry, e.g. 'DE-LU'
+  areaTo?: string;           // only for flows and exchanges
+  psrType?: string;          // production type, ENTSO-E code B01..B25
+  resolution: Resolution;
+  unit: Unit;                // 'EUR/MWh' | 'GBP/MWh' | 'MW' | 'MWh' | 'Hz' | '%'
+  licence: Licence;
+  points: Point[];           // sorted by t, no duplicates
+}
+interface Point { t: number; v: number | null }   // null = gap reported by the source
+```
+
+- One `Series` has exactly one resolution. When a source changes resolution (day-ahead prices PT60M -> PT15M on
+  1 Oct 2025), the adapter returns several series, one per resolution segment.
+- Helpers: `validateSeries`, `mergeSeries` (same key, later fetch wins), `sliceSeries`, `resample` (downsampling
+  only: mean for prices, power and frequency, sum for energy), `findGaps`.
+
+### 4.3 Metrics
+
+| MetricId | Unit | Notes |
+|---|---|---|
+| `price.dayAhead` | EUR/MWh (GBP/MWh for GB) | |
+| `load.actual` | MW | |
+| `load.forecastDayAhead` | MW | |
+| `generation.actual` | MW | one series per `psrType` |
+| `generation.forecastWindSolar` | MW | psrType B16, B18, B19 |
+| `capacity.installed` | MW | yearly |
+| `flow.physical` | MW | `area` -> `areaTo` |
+| `exchange.scheduled` | MW | `area` -> `areaTo` |
+| `frequency` | Hz | `area` is a synchronous area: `CE`, `NORDIC`, `GB`, `IE` |
+
+### 4.4 Licence
+
+```ts
+interface Licence {
+  id: string;               // 'CC-BY-4.0', 'ENTSOE-TP', 'NESO-OPEN', 'LO-2.0', 'RESTRICTED'
+  attribution: string;      // text to show next to the data
+  url?: string;
+  redistributable: boolean; // may gridlens publish the values (dashboard, exports for the web)?
+}
+```
+
+- Every adapter sets the licence on every series. Unknown means `redistributable: false`.
+- ENTSO-E day-ahead prices are `redistributable: false` until the official terms are verified.
+- Energy-Charts: read the `license` field of each response; do not assume CC BY for prices.
+- `export --public` and the dashboard build refuse series that are not redistributable.
+
+### 4.5 Zone registry
+
+Static data in `src/core/zones.ts`:
+
+```ts
+interface Zone {
+  code: string;             // 'CZ', 'DE-LU', 'SE3', 'IT-NORD'
+  name: string;
+  eic: string;              // 16-character EIC code
+  country: string;          // ISO 3166-1 alpha-2, or several for multi-country zones
+  timeZone: string;         // IANA
+  syncArea: 'CE' | 'NORDIC' | 'GB' | 'IE' | 'BALTIC' | 'ISOLATED';
+  validFrom?: string;       // ISO date, when the zone was created
+  validTo?: string;         // when it stopped existing
+  notes?: string;
+}
+```
+
+- Lookup by code and by EIC; list by country and by synchronous area; neighbours (`borders`) as a separate list of
+  zone pairs.
+- History is data, not code: former zones (for example DE-AT-LU) stay in the registry with `validTo`.
+- Synchronous area can change in time (Baltic states joined CE in February 2025); model it as dated entries.
+- EIC codes are validated in tests (length, character set and check character).
+- Each historical fact needs a verified source in `docs/sources.md` before it is added.
+
+### 4.6 Errors
+
+One hierarchy rooted in `GridlensError`: `ConfigError` (missing key), `HttpError` (status, URL without secrets),
+`RateLimitError`, `NoDataError` (source answered "nothing for this query"), `ParseError`, `LicenceError`.
+`NoDataError` is not a failure for the CLI: it reports an empty result.
+
+## 5. Source adapters and HTTP
+
+```ts
+interface SourceAdapter {
+  id: SourceId;
+  capabilities(): Capability[];                    // metric x areas x resolutions
+  fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]>;
+}
+interface SeriesQuery { metric: MetricId; area: string; areaTo?: string; psrType?: string; start: number; end: number }
+interface FetchContext { http: HttpClient; env: Record<string, string | undefined>; signal?: AbortSignal }
+```
+
+`HttpClient` (`src/http`):
+
+- wraps an injected `fetch` (global `fetch` by default);
+- per-source rate limit (token bucket) with injectable clock and sleep, so tests run instantly;
+- retry with exponential backoff and jitter on network errors, 429 and 5xx; honours `Retry-After`; gives up with
+  `RateLimitError` instead of hammering (ENTSO-E extends its ban when a client keeps retrying);
+- timeout through `AbortSignal`;
+- never puts a secret into an error message or log: query parameters named like tokens and auth headers are masked;
+- `chunkPeriod(start, end, maxSpan)` splits long periods; adapters merge the parts.
+
+Secrets come from the environment (`ENTSOE_API_TOKEN`, `FINGRID_API_KEY`), loaded from `.env` by the CLI only.
+The library never reads files on its own.
+
+## 6. ENTSO-E adapter (S2)
+
+Base URL `https://web-api.tp.entsoe.eu/api`, overridable with `ENTSOE_API_URL`. Token in query parameter
+`securityToken`. Periods as UTC `yyyyMMddHHmm`. Client-side limit well under 400 requests per minute.
+
+| Metric | documentType | processType | Domains | Other |
+|---|---|---|---|---|
+| `price.dayAhead` | A44 | | `in_Domain` = `out_Domain` = zone | `contract_MarketAgreement.type=A01` |
+| `load.actual` | A65 | A16 | `outBiddingZone_Domain` | |
+| `load.forecastDayAhead` | A65 | A01 | `outBiddingZone_Domain` | |
+| `generation.actual` | A75 | A16 | `in_Domain` | optional `psrType` |
+| `generation.forecastWindSolar` | A69 | A01 | `in_Domain` | psrType B16, B18, B19 |
+| `flow.physical` | A11 | | `in_Domain`, `out_Domain` | |
+| `exchange.scheduled` | A09 | | `in_Domain`, `out_Domain` | |
+| `capacity.installed` | A68 | A33 | `in_Domain` | optional `psrType` |
+
+Parsing rules:
+
+- XML through `fast-xml-parser`, with arrays forced for `TimeSeries`, `Period`, `Point`.
+- Point time = period start + (position − 1) × resolution.
+- curveType A03: a missing position repeats the previous value up to the period end. A01: missing position is a gap
+  (`v: null`).
+- A response may hold several resolutions: return one series per resolution.
+- Day-ahead prices: where a zone publishes several resolutions for the same delivery day, keep PT60M before delivery
+  day 1 Oct 2025 and PT15M from that day on, and document it.
+- `Acknowledgement_MarketDocument` is checked on every response, including HTTP 200: "No matching data found" becomes
+  `NoDataError`, anything else `HttpError` with the reason text.
+- Requests longer than one year are chunked. More than 100 documents: page with `offset`.
+- ZIP responses are detected by signature and rejected with a clear `ParseError`; none of the metrics above needs them.
+- In `generation.actual`, consumption of a unit (pumping, `outBiddingZone_Domain` present) is kept apart from
+  generation; verify the exact XML shape against a real or documented response first.
+
+Fixtures: until a token exists, fixtures are synthetic XML built from the public documentation and marked as such in
+`test/fixtures/entsoe/README.md`. `scripts/record-fixtures.mjs` replaces them with real responses once
+`ENTSOE_API_TOKEN` is set. The token never appears in a fixture.
+
+## 7. Store (S3)
+
+- `@duckdb/node-api`; database file under `data/` (gitignored). Before relying on it, S3 confirms it installs and runs
+  on Node 20 on Windows in CI; if not, the fallback is the package's LTS line.
+- One long table:
+
+```sql
+CREATE TABLE points (
+  source TEXT, metric TEXT, area TEXT, area_to TEXT, psr_type TEXT,
+  resolution TEXT, unit TEXT,
+  ts TIMESTAMPTZ, value DOUBLE,
+  licence TEXT, redistributable BOOLEAN, fetched_at TIMESTAMPTZ
+);
+```
+
+- Upsert on (source, metric, area, area_to, psr_type, resolution, ts); empty string instead of NULL in key columns.
+- `coverage` view: first and last timestamp and count per series key, used for incremental fetch.
+- Export to Parquet, CSV and JSON through DuckDB `COPY`.
+
+## 8. CLI
+
+```
+gridlens zones [--country CZ] [--sync-area CE] [--json]
+gridlens sources [--json]
+gridlens fetch --source entsoe --metric price.dayAhead --area CZ,DE-LU --from 2025-01-01 --to 2025-02-01
+gridlens fetch --config gridlens.config.json     # everything listed, only missing periods
+gridlens status                                   # coverage per series
+gridlens sql "SELECT ..." [--format table|csv|json]
+gridlens export --format parquet|csv|json --out <dir> [--public]
+gridlens analyse <name> [options]                 # S5
+```
+
+- Exit codes: 0 ok, 1 runtime error, 2 usage error.
+- Human output on stdout, diagnostics on stderr, `--json` for machine output.
+- Dates on the command line are UTC unless `--tz` is given.
+
+## 9. National adapters (S4)
+
+Each adapter maps a source to the same `Series` model, sets the licence, respects the source's rate limit and has
+recorded fixtures (these sources need no key except Fingrid, whose fixtures are synthetic until a key exists).
+
+| Adapter | Metrics | Notes |
+|---|---|---|
+| `energy-charts` | price, generation, load, flows, frequency (CE) | per-response `license`; restricted prices are stored as not redistributable |
+| `energinet` | price, generation, flows for DK1, DK2 | |
+| `neso` | frequency (GB), demand, generation mix | fills the GB gap after 2021 |
+| `odre` | load, generation mix for FR | |
+| `fingrid` | frequency (Nordic), load, generation, cross-border | key in `x-api-key`; 1 request per 2 s |
+
+Before writing an adapter the session opens the source's licence page, records the link in `docs/sources.md` and
+drops the adapter if the licence forbids the intended use.
+
+## 10. Analyses (S5)
+
+Each analysis is a module in `src/analyses/` that takes series (or a store connection) and returns a typed result,
+plus a write-up in `docs/analyses/<name>.md` with the method, the result and its limits.
+
+1. Negative prices across Europe: count and share of periods per zone and month, relation to wind and solar share.
+2. Effect of the 15-minute MTU: intra-hour price spread and volatility before and after 1 Oct 2025.
+3. Price spreads between neighbouring zones and the direction of physical flows.
+4. Frequency in three synchronous areas: distribution, time outside ±50 mHz and ±100 mHz, hour-boundary effects.
+5. Renewable share and the daily price profile.
+
+Analyses must run on fixtures in tests. Runs on real data are optional and depend on available keys.
+
+## 11. Dashboard (S6)
+
+Static Vite app in `web/` reading JSON produced by `gridlens export --public`. Views: zone map or tile map with
+prices, generation mix, cross-border flows, frequency. Attribution for every source is shown. No map geometry under
+AGPL or an unclear licence: a schematic tile map is the default.
+
+## 12. Quality rules
+
+- No test touches the network or needs a key.
+- DST and the PT60M -> PT15M change are covered in core, in the ENTSO-E adapter and in the store.
+- No secrets, raw dumps or client names in the repository; `scripts/prepublish-check.mjs` (S7) enforces it.
+- Commits in English, no AI attribution.
