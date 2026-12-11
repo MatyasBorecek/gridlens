@@ -1,0 +1,36 @@
+{
+  "name": "gridlens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript client, CLI and dashboard for public European power-grid and market data.",
+  "type": "module",
+  "bin": {
+    "gridlens": "./dist/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@vitest/coverage-v8": "^4.1.0",
+    "typescript": "^5.8.0",
+    "vitest": "^4.1.0"
+  },
+  "license": "UNLICENSED"
+}

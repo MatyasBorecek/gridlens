@@ -44,6 +44,8 @@ docs/          design.md, sources.md, sessions.md, analyses/
 
 - Node >= 20, ESM only (`"type": "module"`), TypeScript with `strict`, `noUncheckedIndexedAccess`,
   `noImplicitOverride`, `noFallthroughCasesInSwitch`, `module` / `moduleResolution` `NodeNext`, target ES2022.
+  The published package runs on any Node >= 20; development needs Node ^20.19 or >= 22.12 because vitest 4 and
+  Vite 7 require it. CI uses the current 20.x and 22.x, which satisfy both.
 - `tsconfig.json` for type-checking everything, `tsconfig.build.json` for `src` -> `dist` with declarations.
 - Scripts: `clean`, `typecheck`, `build`, `test`, `test:coverage`.
 - Tests: vitest. No network in tests; every HTTP call goes through an injectable `fetch`.
@@ -63,6 +65,8 @@ docs/          design.md, sources.md, sessions.md, analyses/
 - Intervals are half-open `[start, end)`.
 - `Resolution` is an ISO 8601 duration from a closed set: `PT1S`, `PT10S`, `PT1M`, `PT3M`, `PT5M`, `PT15M`, `PT30M`,
   `PT60M`, `P1D`, `P1M`, `P1Y`. Calendar resolutions (`P1D` and longer) are never treated as fixed lengths.
+  `parseResolution` also accepts the aliases sources use (`PT1H` -> `PT60M`, `PT60S` -> `PT1M`, `PT24H` -> `P1D`).
+  Adding `P1M` or `P1Y` clamps to the last day of a shorter month (31 Jan + P1M = 28/29 Feb).
 - Local time is used only for display and for the delivery day. Conversion uses `Intl.DateTimeFormat` with IANA zone
   names; no date library.
 - **Delivery day**: the day in `Europe/Brussels` time (CET/CEST), 00:00 to 24:00. `deliveryDay(date)` returns the UTC
@@ -132,17 +136,20 @@ interface Zone {
   code: string;             // 'CZ', 'DE-LU', 'SE3', 'IT-NORD'
   name: string;
   eic: string;              // 16-character EIC code
-  country: string;          // ISO 3166-1 alpha-2, or several for multi-country zones
+  countries: string[];      // ISO 3166-1 alpha-2 codes the zone covers
   timeZone: string;         // IANA
-  syncArea: 'CE' | 'NORDIC' | 'GB' | 'IE' | 'BALTIC' | 'ISOLATED';
-  validFrom?: string;       // ISO date, when the zone was created
-  validTo?: string;         // when it stopped existing
+  syncArea: 'CE' | 'NORDIC' | 'GB' | 'IE' | 'BALTIC' | 'ISOLATED';   // today, or on the zone's last day
+  syncAreaHistory?: { syncArea: SyncArea; from?: string; to?: string }[];  // ISO date or instant, [from, to)
+  validFrom?: string;       // first CET delivery day of the zone
+  validTo?: string;         // first CET delivery day without the zone (exclusive)
   notes?: string;
 }
 ```
 
-- Lookup by code and by EIC; list by country and by synchronous area; neighbours (`borders`) as a separate list of
-  zone pairs.
+- Lookup by code and by EIC (`getZone`, `findZoneByEic`); `listZones({ country, syncArea, at, includeHistorical })`
+  lists current zones by default, all zones with `includeHistorical`, and the zones that existed at instant `at`
+  (with their synchronous area then); `syncAreaAt(zone, at)` returns `undefined` when membership at that time is not
+  recorded; neighbours (`BORDERS`) as a separate list of zone pairs.
 - History is data, not code: former zones (for example DE-AT-LU) stay in the registry with `validTo`.
 - Synchronous area can change in time (Baltic states joined CE in February 2025); model it as dated entries.
 - EIC codes are validated in tests (length, character set and check character).
@@ -151,7 +158,7 @@ interface Zone {
 ### 4.6 Errors
 
 One hierarchy rooted in `GridlensError`: `ConfigError` (missing key), `HttpError` (status, URL without secrets),
-`RateLimitError`, `NoDataError` (source answered "nothing for this query"), `ParseError`, `LicenceError`.
+`RateLimitError` (a subclass of `HttpError`), `NoDataError` (source answered "nothing for this query"), `ParseError`, `LicenceError`.
 `NoDataError` is not a failure for the CLI: it reports an empty result.
 
 ## 5. Source adapters and HTTP
@@ -175,6 +182,10 @@ interface FetchContext { http: HttpClient; env: Record<string, string | undefine
 - timeout through `AbortSignal`;
 - never puts a secret into an error message or log: query parameters named like tokens and auth headers are masked;
 - `chunkPeriod(start, end, maxSpan)` splits long periods; adapters merge the parts.
+
+Adapters are kept in an `AdapterRegistry` (`register` refuses a duplicate id, `get`, `has`, `list`);
+`createDefaultRegistry()` is what the CLI uses and is empty until S2. Static facts per source (name, homepage, name of
+the key variable) live in `SOURCE_CATALOG`, one entry per `SourceId`.
 
 Secrets come from the environment (`ENTSOE_API_TOKEN`, `FINGRID_API_KEY`), loaded from `.env` by the CLI only.
 The library never reads files on its own.
@@ -237,7 +248,7 @@ CREATE TABLE points (
 ## 8. CLI
 
 ```
-gridlens zones [--country CZ] [--sync-area CE] [--json]
+gridlens zones [--country CZ] [--sync-area CE] [--all] [--json]   # --all adds zones that no longer exist
 gridlens sources [--json]
 gridlens fetch --source entsoe --metric price.dayAhead --area CZ,DE-LU --from 2025-01-01 --to 2025-02-01
 gridlens fetch --config gridlens.config.json     # everything listed, only missing periods

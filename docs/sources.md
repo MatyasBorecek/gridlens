@@ -24,7 +24,9 @@ When a session uses a fact tagged *unverified*, it verifies it first, adds the l
 | One request covers at most one year; at most 100 TimeSeries or documents per response; `offset` paging | official | https://documenter.getpostman.com/view/7009892/2s93JtP3F6 |
 | Request parameters per dataset (documentType, processType, domains), see `docs/design.md` §6 | ref-impl | entsoe.py (above) |
 | psrType codes B01–B25 | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/mappings.py |
-| Bidding-zone EIC codes | ref-impl, to be cross-checked against the official list | mappings.py (above), https://www.entsoe.eu/data/energy-identification-codes-eic/eic-approved-codes/ |
+| Bidding-zone EIC codes (every code in `src/core/zones.ts` cross-checked against the official list in S1) | official | https://eepublicdownloads.blob.core.windows.net/cio-lio/csv/Y_eicCodes.csv , https://www.entsoe.eu/data/energy-identification-codes-eic/ |
+| EIC check character (16th character, weighted modulo-37 over the first 15) | official | https://www.entsoe.eu/data/energy-identification-codes-eic/ |
+| Borders between bidding zones | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/mappings.py |
 | XML: TimeSeries > Period (`timeInterval`, `resolution`) > Point (`position`, value) | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/series_parsers.py |
 | curveType A01: every position present. A03: a missing position repeats the previous value | official (PDF) | https://eepublicdownloads.entsoe.eu/clean-documents/EDI/Library/cim_based/Introduction_of_different_Timeseries_possibilities__curvetypes__with_ENTSO-E_electronic_document_v1.4.pdf |
 | "No matching data found" arrives as `Acknowledgement_MarketDocument`, often with HTTP 200 | ref-impl | entsoe.py (above) |
@@ -72,15 +74,28 @@ Sources left out on purpose:
 | Fact | Status | Source |
 |---|---|---|
 | SDAC moved to a 15-minute market time unit for delivery day 1 Oct 2025 | official | https://nemo-committee.eu/assets/files/15-minute-mtu-in-sdac-was-implemented.pdf , https://www.ote-cr.cz/en/about-ote/ote-news/market-coupling-steering-committee-confirms-go-live-of-15-minute-mtu-in-sdac-on-trading-day-30-september-2025-for-delivery-day-1-october-2025 |
-| The SDAC delivery day runs 00:00–24:00 CET/CEST; DST days have 23 or 25 hours | unverified | |
-| DE-AT-LU split on 1 Oct 2018; I-SEM go-live 1 Oct 2018 | unverified | |
+| The SDAC delivery day runs 00:00–24:00 CET/CEST; DST days have 23 or 25 hours | official | https://www.nordpoolgroup.com/493118/globalassets/exchange-info-attachment-archive/change-to-summer-time-2019.pdf , https://www.nordpoolgroup.com/en/trading/Operational-Message-List/2018/10/reminder-daylight-saving-time-sunday-28th-october , https://www.ote-cr.cz/en/about-ote/ote-news/the-time-change-in-the-cs-ote-on-march-29th-2026.doc |
+| DE-AT-LU split into DE-LU and AT for delivery day 1 Oct 2018 | official | https://www.epexspot.com/sites/default/files/download_center_files/181001_EPEXSPOT_Press_Release_Split-DE-AT.pdf , https://www.jao.eu/news/go-live-congestion-management-german-austrian |
+| I-SEM go-live 1 Oct 2018 | unverified (not used: the IE-SEM zone has no `validFrom`) | |
 | Italian zones changed in 2021 (Calabria created, Rossano removed) | unverified | |
 | GB stopped publishing on the Transparency Platform in 2021 | unverified | |
-| Ukraine and Moldova synchronised with continental Europe on 16 Mar 2022 | unverified | |
-| Baltic states synchronised with continental Europe on 9 Feb 2025 | unverified | |
+| Ukraine and Moldova synchronised with continental Europe on 16 Mar 2022 | official | https://entsoe.eu/news/2022/03/16/continental-europe-successful-synchronisation-with-ukraine-and-moldova-power-systems/ |
+| Baltic states synchronised with continental Europe on 9 Feb 2025 at 14:05 EET (12:05 UTC) | official | https://www.entsoe.eu/news/2025/02/09/entso-e-confirms-successful-synchronization-of-the-continental-european-electricity-system-with-the-systems-of-the-baltic-countries/ |
+| Synchronous area of each zone (CE, Nordic, GB, IE, Baltic) | secondary | https://en.wikipedia.org/wiki/Synchronous_grid_of_Continental_Europe , https://en.wikipedia.org/wiki/Synchronous_grid_of_Northern_Europe |
 | Core flow-based go-live for delivery 9 Jun 2022; Nordic flow-based for delivery 30 Oct 2024 | unverified | |
 | SDAC harmonised price limits (+4000 / −500 EUR/MWh, later changes) | unverified; do not hard-code | |
-| Time zones of bidding zones (WET: GB, IE, PT; EET: FI, EE, LV, LT, RO, BG, GR; CET: others) | unverified | |
+| Time zones of bidding zones (WET: GB, IE, PT; EET: FI, EE, LV, LT, RO, BG, GR, UA, MD; CET: others) | ref-impl | https://github.com/EnergieID/entsoe-py/blob/master/entsoe/mappings.py |
+
+Left out of the zone registry in S1 because they could not be verified from a public source (add them only with a
+source):
+
+- I-SEM go-live date (IE-SEM has no `validFrom`).
+- Italian 2021 zone change (IT-CALA created, IT-ROSN removed): IT-CALA is listed without `validFrom`, IT-ROSN is not listed.
+- GB leaving the Transparency Platform in 2021: GB is listed without an end date.
+- Flow-based go-live dates and SDAC price limits: not used by code.
+- UA borders other than the ones in entsoe-py; zones UA-BEI, XK, the Italian virtual zones, TR, BY, RU, Kaliningrad,
+  MT and CY.
+- Synchronous area of UA and MD before 16 Mar 2022 (recorded as unknown).
 
 ## 4. Software
 

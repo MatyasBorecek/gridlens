@@ -1,0 +1,4 @@
+* text=auto eol=lf
+
+# fixture bytes must stay exactly as committed
+test/fixtures/** -text
