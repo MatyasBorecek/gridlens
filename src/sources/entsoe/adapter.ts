@@ -1,5 +1,4 @@
 import { ConfigError, GridlensError, HttpError, NoDataError, ParseError } from '../../core/errors.js';
-import { ENTSOE_TP_LICENCE } from '../../core/licence.js';
 import type { Outage } from '../../core/outage.js';
 import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
@@ -23,6 +22,7 @@ import {
   ENTSOE_METRICS,
   ENTSOE_OUTAGE_PAGE_SIZE,
   ENTSOE_PAGE_SIZE,
+  ENTSOE_TP_LICENCE,
   buildUrl,
   isEntsoeMetric,
   metricParams,

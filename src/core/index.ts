@@ -18,7 +18,9 @@ export {
 } from './resolution.js';
 export type { CalendarResolution, Resolution } from './resolution.js';
 export {
+  DAY_MS,
   DELIVERY_TIME_ZONE,
+  HOUR_MS,
   addDays,
   addResolution,
   deliveryDay,
@@ -46,7 +48,6 @@ export {
 } from './metrics.js';
 export type { Aggregation, MetricId, MetricInfo, Unit } from './metrics.js';
 export {
-  ENTSOE_TP_LICENCE,
   UNKNOWN_LICENCE,
   assertRedistributable,
   isRedistributable,

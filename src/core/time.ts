@@ -9,6 +9,12 @@ import { isCalendarResolution, resolutionMs, type Resolution } from './resolutio
 /** Time zone of the delivery day: CET/CEST, as used by the European day-ahead market. */
 export const DELIVERY_TIME_ZONE = 'Europe/Brussels';
 
+/** One hour in milliseconds: a fixed UTC span, not a wall-clock hour. */
+export const HOUR_MS = 3_600_000;
+
+/** 24 hours in milliseconds. A delivery day is 23, 24 or 25 hours long; use `deliveryDay` for one. */
+export const DAY_MS = 86_400_000;
+
 /** Half-open interval `[start, end)` of UTC epoch milliseconds. */
 export interface Interval {
   start: number;
@@ -114,8 +120,8 @@ export function localToUtc(parts: ZonedParts, timeZone: string): number {
   const local = partsToEpoch(parts);
   if (!Number.isFinite(local)) throw new RangeError('Invalid local date-time');
   // Offset before the local time (earlier offset) and after it; try both and keep a candidate that round-trips.
-  const before = tzOffsetMs(local - 86_400_000, timeZone);
-  const after = tzOffsetMs(local + 86_400_000, timeZone);
+  const before = tzOffsetMs(local - DAY_MS, timeZone);
+  const after = tzOffsetMs(local + DAY_MS, timeZone);
   const candidates = before === after ? [local - before] : [local - before, local - after].sort((a, b) => a - b);
   for (const c of candidates) {
     if (partsToEpoch(zonedParts(c, timeZone)) === local) return c;

@@ -47,7 +47,7 @@ Podrobnosti a odkazy jsou v `docs/sources.md`.
 
 ## Fáze
 
-Každá fáze S1–S7 běží ve vlastní Claude session nad tímhle repem. Pořadí: S1, pak souběžně S2, S3 a S4, pak souběžně S5 a S6, nakonec S7. Souběžné sessions pracují každá ve vlastním worktree. Technický popis je v `docs/design.md`, zadání pro jednotlivé sessions v `docs/sessions.md`.
+**Stav k 11. 12. 2026: S1–S7 hotové, verze 0.1.0 je na `main`.** Každá fáze S1–S7 běžela ve vlastní Claude session nad tímhle repem. Pořadí: S1, pak souběžně S2, S3 a S4, pak souběžně S5 a S6, nakonec S7. Souběžné sessions pracují každá ve vlastním worktree. Technický popis je v `docs/design.md`, zadání pro jednotlivé sessions v `docs/sessions.md`.
 
 **Závěr každé session, než se commitne a pushne:**
 
@@ -64,25 +64,29 @@ Každá fáze S1–S7 běží ve vlastní Claude session nad tímhle repem. Poř
 
 Vývoj na klíče nečeká: testy běží nad uloženými odpověďmi a Energy-Charts, Energinet, NESO a ODRÉ fungují bez klíče.
 
-### S1. Základ
+### S1. Základ (hotovo)
 
 Toolchain (Node ≥ 20, TypeScript, ESM, vitest, CI na 3 OS), jádro: model řady, rozlišení a intervaly v UTC, dodávkový den a letní čas, registr zón, rozhraní adaptéru, HTTP vrstva (retry, rate limit, dělení období), kostra CLI.
 
-### S2. ENTSO-E
+### S2. ENTSO-E (hotovo)
 
 Adaptér pro ceny day-ahead, zatížení a jeho predikci, výrobu podle typu zdroje, predikci větru a slunce, přeshraniční toky, instalovaný výkon. Parsování XML, křivky A01/A03, prázdné odpovědi, ZIP, smíšené rozlišení.
 
-K tomu veřejná data o koordinaci soustav: nabídnuté přeshraniční kapacity, odstávky vedení a zdrojů, objemy a náklady redispečinku.
+K tomu veřejná data o koordinaci soustav: nabídnuté přeshraniční kapacity, odstávky vedení a zdrojů, objemy redispečinku.
 
-### S3. Úložiště a CLI
+**Výsledek:** postaveno včetně kapacit, odstávek (výroba, zdroje, přenos) a objemů redispečinku. Protiobchody (A91) a náklady na řízení přetížení (A92) vynechány: struktura odpovědi není ve veřejných zdrojích potvrzená (`docs/sources.md`).
+
+### S3. Úložiště a CLI (hotovo)
 
 `gridlens fetch`, inkrementální dotahování, DuckDB / Parquet, `gridlens sql`, `gridlens export`, konfigurační soubor se sledovanými metrikami a zónami.
 
-### S4. Národní adaptéry
+### S4. Národní adaptéry (hotovo)
 
 Energy-Charts, Energinet, NESO, ODRÉ, Fingrid. JAO (flow-based data pro Core a severskou oblast, aukce kapacit), pokud to licence dovolí. Frekvence pro tři synchronní oblasti. Licence a příznak šiřitelnosti u každé řady.
 
-### S5. Analýzy
+**Výsledek:** Energy-Charts, Energinet, NESO, ODRÉ a Fingrid hotové, frekvence pro kontinentální Evropu, severskou oblast a GB. **JAO nepostaveno:** podmínky užití nedávají otevřenou licenci (jen omezené „Legitimate Use“, zákaz zpřístupnění třetím stranám a automatického stahování) a dokumentace API Publication Tool není čitelná jako veřejný text, takže z ní nejde vzít datový model. Podrobnosti v `docs/sources.md`.
+
+### S5. Analýzy (hotovo)
 
 Skripty s výstupem a výkladem v `docs/analyses/`:
 
@@ -94,13 +98,19 @@ Skripty s výstupem a výkladem v `docs/analyses/`:
 - kde a jak často přeshraniční kapacita omezuje obchod;
 - rezerva výkonu po zónách (zatížení proti dostupnému výkonu po odečtení odstávek).
 
-### S6. Dashboard
+**Výsledek:** všech sedm analýz jako `gridlens analyse <název>`, výklad v `docs/analyses/`.
+
+### S6. Dashboard (hotovo)
 
 Statický web (Vite, Tailwind CSS, ECharts) nad exportovanými daty: mapa zón s cenami, výrobní mix, toky, frekvence. Žádný backend. Jen řady, které licence dovoluje šířit.
 
-### S7. Kvalita a dokumentace
+**Výsledek:** hotovo, build je jeden soubor s relativními cestami a otevře se i z `file://` (ověřeno v S7). Data bere z `?data=`, ze složky `data/` vedle stránky, z exportu vybraného na disku, jinak ukáže přibalený vzorek.
+
+### S7. Kvalita a dokumentace (hotovo)
 
 README, `docs/design.md` podle skutečnosti, changelog, verze 0.1.0, kontrolní skript před zveřejněním (klíče, zakázané názvy, zdroje).
+
+**Výsledek:** vše hotové, `npm run check` běží i v CI. Kontrola historie našla adresu firemního npm mirroru v lockfilech čtyř starších commitů; v aktuálním stromu je opraveno, historie se nepřepisovala a nálezy jsou zapsané v `scripts/prepublish-known.json`. Před případným zveřejněním (fáze 8) je potřeba rozhodnout, jestli historii přepsat.
 
 ### 8. Rozhodnutí o zveřejnění (ne session, moje rozhodnutí)
 

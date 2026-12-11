@@ -1,6 +1,6 @@
 {
   "name": "gridlens",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "TypeScript client, CLI and dashboard for public European power-grid and market data.",
   "type": "module",
@@ -28,7 +28,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "npm run clean && tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "check": "node scripts/prepublish-check.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",

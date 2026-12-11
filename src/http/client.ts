@@ -25,11 +25,21 @@ export const DEFAULT_RETRY: Readonly<RetryPolicy> = Object.freeze({
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
 
+/** Runs `callback` once after `ms` milliseconds; the returned function cancels it. Inject a fake in tests. */
+export type SetTimer = (callback: () => void, ms: number) => () => void;
+
+const realSetTimer: SetTimer = (callback, ms) => {
+  const handle = setTimeout(callback, ms);
+  return () => clearTimeout(handle);
+};
+
 export interface HttpClientOptions {
   fetch?: FetchLike;
   /** Clock in epoch ms. */
   now?: () => number;
   sleep?: Sleep;
+  /** Timer of the per-attempt timeout. */
+  setTimer?: SetTimer;
   /** Random number in [0, 1) for jitter. */
   random?: () => number;
   /** Per-attempt timeout. */
@@ -109,14 +119,15 @@ function isRetryableStatus(status: number): boolean {
 class TimeoutSignal {
   readonly controller = new AbortController();
   timedOut = false;
-  private readonly timer: ReturnType<typeof setTimeout>;
+  private readonly cancelTimer: () => void;
   private readonly onParentAbort: () => void;
 
   constructor(
     private readonly parent: AbortSignal | undefined,
     timeoutMs: number,
+    setTimer: SetTimer,
   ) {
-    this.timer = setTimeout(() => {
+    this.cancelTimer = setTimer(() => {
       this.timedOut = true;
       this.controller.abort(new Error(`timed out after ${timeoutMs} ms`));
     }, timeoutMs);
@@ -131,7 +142,7 @@ class TimeoutSignal {
   }
 
   dispose(): void {
-    clearTimeout(this.timer);
+    this.cancelTimer();
     this.parent?.removeEventListener('abort', this.onParentAbort);
   }
 }
@@ -146,6 +157,7 @@ export class HttpClient implements Http {
   private readonly fetchFn: FetchLike;
   private readonly now: () => number;
   private readonly sleep: Sleep;
+  private readonly setTimer: SetTimer;
   private readonly random: () => number;
   private readonly timeoutMs: number;
   private readonly retry: RetryPolicy;
@@ -157,6 +169,7 @@ export class HttpClient implements Http {
     this.fetchFn = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
     this.now = options.now ?? Date.now;
     this.sleep = options.sleep ?? realSleep;
+    this.setTimer = options.setTimer ?? realSetTimer;
     this.random = options.random ?? Math.random;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.retry = { ...DEFAULT_RETRY, ...options.retry };
@@ -217,7 +230,7 @@ export class HttpClient implements Http {
         }
       }
 
-      const timeout = new TimeoutSignal(req.signal, timeoutMs);
+      const timeout = new TimeoutSignal(req.signal, timeoutMs, this.setTimer);
       let response: Response | undefined;
       let body: Uint8Array | undefined;
       let failure: unknown;

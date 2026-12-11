@@ -17,6 +17,21 @@ export interface SeriesMeta {
   licence: Licence;
 }
 
+/** Metadata of a series from `query` and the source's licence; the unit is MW unless `extra` says otherwise. */
+export function seriesMeta(
+  source: SourceId,
+  query: SeriesQuery,
+  licence: Licence,
+  extra: Partial<SeriesMeta> = {},
+): SeriesMeta {
+  return { source, metric: query.metric, area: query.area, unit: 'MW', licence, ...extra };
+}
+
+/** A configured base URL without trailing slashes, so paths can be appended with `/`. */
+export function trimBaseUrl(url: string): string {
+  return url.replace(/\/+$/, '');
+}
+
 /** A raw value at a UTC instant (epoch ms), before the resolution is known. */
 export interface RawPoint {
   t: number;

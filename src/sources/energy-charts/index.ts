@@ -24,9 +24,12 @@ import {
   requireData,
   requireSupported,
   scale,
+  seriesMeta,
+  trimBaseUrl,
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
+import { DAY_MS, HOUR_MS } from '../../core/time.js';
 import type { Capability, FetchContext, SeriesQuery, SourceAdapter, SourceDescriptor } from '../types.js';
 
 const SOURCE = 'energy-charts' as const;
@@ -105,9 +108,6 @@ export const ENERGY_CHARTS_PSR: Readonly<Record<string, string>> = {
 
 const MARKET_RES: readonly Resolution[] = ['PT15M', 'PT60M'];
 const FREQUENCY_REGION = 'DE-Freiburg';
-/** Long requests are split so a response stays small: 1 day of 1-second frequency, 31 days of anything else. */
-const DAY_MS = 86_400_000;
-const HOUR_MS = 3_600_000;
 
 const COUNTRY_ZONES = Object.keys(COUNTRY_OF_ZONE).sort();
 
@@ -165,7 +165,7 @@ export class EnergyChartsAdapter implements SourceAdapter {
   readonly #baseUrl: string;
 
   constructor(options: { baseUrl?: string } = {}) {
-    this.#baseUrl = (options.baseUrl ?? ENERGY_CHARTS_BASE_URL).replace(/\/+$/, '');
+    this.#baseUrl = trimBaseUrl(options.baseUrl ?? ENERGY_CHARTS_BASE_URL);
   }
 
   capabilities(): Capability[] {
@@ -197,6 +197,7 @@ export class EnergyChartsAdapter implements SourceAdapter {
         break;
       case 'frequency': {
         const raw: RawPoint[] = [];
+        // Long requests are split so a response stays small: 1 day of 1-second frequency, 31 days of anything else.
         for (const body of await this.#get('frequency', { region: FREQUENCY_REGION }, query, ctx, DAY_MS)) {
           raw.push(...zip(timeAxis(body), body['data'], 'frequency data'));
         }
@@ -210,7 +211,7 @@ export class EnergyChartsAdapter implements SourceAdapter {
   }
 
   #meta(query: SeriesQuery, unit: SeriesMeta['unit'], licence: Licence, extra: Partial<SeriesMeta> = {}): SeriesMeta {
-    return { source: SOURCE, metric: query.metric, area: query.area, unit, licence, ...extra };
+    return seriesMeta(SOURCE, query, licence, { unit, ...extra });
   }
 
   async #price(query: SeriesQuery, ctx: FetchContext): Promise<Series[]> {

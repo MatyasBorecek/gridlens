@@ -19,17 +19,6 @@ export const UNKNOWN_LICENCE: Licence = Object.freeze({
 });
 
 /**
- * ENTSO-E Transparency Platform data. Not redistributable until the official terms of use are verified (design
- * §4.4, docs/sources.md).
- */
-export const ENTSOE_TP_LICENCE: Licence = Object.freeze({
-  id: 'ENTSOE-TP',
-  attribution: 'ENTSO-E Transparency Platform',
-  url: 'https://transparency.entsoe.eu/',
-  redistributable: false,
-});
-
-/**
  * The licence gate (design §4.4): whether data under every one of `licences` may be published. An empty set is not
  * redistributable, because nothing shows that it may be. Public exports and the dashboard decide with this function
  * only.

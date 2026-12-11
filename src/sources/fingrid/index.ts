@@ -15,7 +15,7 @@ import type { Licence } from '../../core/licence.js';
 import type { MetricId } from '../../core/metrics.js';
 import { resolutionMs, type Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
-import { parseInstant, toIso } from '../../core/time.js';
+import { DAY_MS, parseInstant, toIso } from '../../core/time.js';
 import { chunkPeriod } from '../../http/chunk.js';
 import {
   buildSeries,
@@ -25,6 +25,8 @@ import {
   parseJson,
   requireData,
   requireSupported,
+  seriesMeta,
+  trimBaseUrl,
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
@@ -55,7 +57,6 @@ export const FINGRID_DATASETS = Object.freeze({
 
 const HOURLY_TO_QUARTER: readonly Resolution[] = ['PT60M', 'PT15M'];
 const PAGE_SIZE = 20_000;
-const DAY_MS = 86_400_000;
 
 interface DatasetQuery {
   dataset: number;
@@ -84,7 +85,7 @@ export class FingridAdapter implements SourceAdapter {
   readonly #baseUrl: string;
 
   constructor(options: { baseUrl?: string } = {}) {
-    this.#baseUrl = (options.baseUrl ?? FINGRID_BASE_URL).replace(/\/+$/, '');
+    this.#baseUrl = trimBaseUrl(options.baseUrl ?? FINGRID_BASE_URL);
   }
 
   capabilities(): Capability[] {
@@ -98,14 +99,7 @@ export class FingridAdapter implements SourceAdapter {
 
   async fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]> {
     checkQuery(SOURCE, this.capabilities(), query);
-    const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => ({
-      source: SOURCE,
-      metric: query.metric,
-      area: query.area,
-      unit: 'MW',
-      licence: FINGRID_LICENCE,
-      ...extra,
-    });
+    const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => seriesMeta(SOURCE, query, FINGRID_LICENCE, extra);
     if (query.metric === 'generation.actual' && query.psrType !== undefined) {
       requireSupported(SOURCE, 'generation of psrType', query.psrType, ['B19']);
     }

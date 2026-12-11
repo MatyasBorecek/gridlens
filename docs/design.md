@@ -35,7 +35,7 @@ src/
   index.ts     public API (barrels with explicit named exports; `gridlens/core` is `core/index.ts` alone)
 test/
   fixtures/<source>/   recorded or synthetic API responses
-scripts/       record-fixtures, prepublish-check
+scripts/       clean, record-fixtures, smoke-cli, prepublish-check (+ prepublish-known.json)
 web/           dashboard (S6), own package.json
 docs/          design.md, sources.md, sessions.md, analyses/
 ```
@@ -45,12 +45,14 @@ docs/          design.md, sources.md, sessions.md, analyses/
 - Node >= 20, ESM only (`"type": "module"`), TypeScript with `strict`, `noUncheckedIndexedAccess`,
   `noImplicitOverride`, `noFallthroughCasesInSwitch`, `module` / `moduleResolution` `NodeNext`, target ES2022.
   The published package runs on any Node >= 20; development needs Node ^20.19 or >= 22.12 because vitest 4 and
-  Vite 7 require it. CI uses the current 20.x and 22.x, which satisfy both.
+  Vite 8 require it. CI uses the current 20.x and 22.x, which satisfy both.
 - `tsconfig.json` for type-checking everything, `tsconfig.build.json` for `src` -> `dist` with declarations.
-- Scripts: `clean`, `typecheck`, `build`, `test`, `test:coverage`.
+- Scripts: `clean`, `typecheck`, `build`, `test`, `test:coverage`, `check` (pre-publication check, §12).
 - Tests: vitest. No network in tests; every HTTP call goes through an injectable `fetch`.
 - CI: GitHub Actions, `npm ci` -> typecheck -> build -> test -> CLI smoke test. Matrix ubuntu and windows on Node 20
-  and 22, macOS on Node 22 only (private repository, macOS minutes are expensive). Actions pinned to commit SHAs.
+  and 22, macOS on Node 22 only (private repository, macOS minutes are expensive). A `dashboard` job runs the `web/`
+  tests and build on ubuntu and windows, a `check` job runs `npm run check` over the full history. Actions pinned to
+  commit SHAs.
 - Runtime dependencies stay few: `fast-xml-parser` (S2), `@duckdb/node-api` (S3). CLI arguments use `node:util`
   `parseArgs`. Anything else needs a reason written in the commit message.
 - Windows must work: no shell-specific scripts, paths through `node:path`, line endings left to git.
@@ -142,7 +144,7 @@ checked by `validateSeries`; consumers that need zones filter on `getZone(area)`
 
 ```ts
 interface Licence {
-  id: string;               // 'CC-BY-4.0', 'ENTSOE-TP', 'NESO-OPEN', 'LO-2.0', 'RESTRICTED'
+  id: string;               // 'CC-BY-4.0', 'ENTSOE-TP', 'NESO-OD-1.0', 'etalab-2.0', 'RESTRICTED'
   attribution: string;      // text to show next to the data
   url?: string;
   redistributable: boolean; // may gridlens publish the values (dashboard, exports for the web)?
@@ -150,6 +152,9 @@ interface Licence {
 ```
 
 - Every adapter sets the licence on every series. Unknown means `redistributable: false`.
+- `core/licence.ts` holds only the generic pieces (`Licence`, `UNKNOWN_LICENCE`, the gate). Each source's licence
+  lives with its adapter: `ENTSOE_TP_LICENCE` in `sources/entsoe/params.ts` (exported from `gridlens`, no longer from
+  `gridlens/core` since 0.1.0), the national ones in their adapter modules.
 - ENTSO-E day-ahead prices are `redistributable: false` until the official terms are verified.
 - Energy-Charts: read the `license` field of each response; do not assume CC BY for prices.
 - `export --public` and the dashboard build refuse series that are not redistributable.
@@ -245,7 +250,8 @@ Every adapter behaves the same way, so callers can swap one for another:
   the adapter descriptors;
 - retry with exponential backoff and jitter on network errors, 429 and 5xx; honours `Retry-After`; gives up with
   `RateLimitError` instead of hammering (ENTSO-E extends its ban when a client keeps retrying);
-- timeout through `AbortSignal`;
+- timeout through `AbortSignal`, armed on an injectable timer (`setTimer`, real `setTimeout` by default) and cancelled
+  after each attempt, so timeout tests need no fake global clock;
 - never puts a secret into an error message or log: query parameters named like tokens and auth headers are masked;
 - `chunkPeriod(start, end, maxSpan)` splits long periods; adapters merge the parts;
 - responses are read with `text()` or `bytes()`; parsing is the adapter's job.
@@ -528,6 +534,10 @@ The `jao` adapter was checked last in S4 and not built: JAO's terms grant no ope
 content available to third parties, and the Publication Tool API documentation could not be read as public text.
 The reason is recorded in `docs/sources.md`. Analysis 6 uses ENTSO-E offered capacity only.
 
+The national adapters share their plumbing through `src/sources/common.ts`: `seriesMeta(source, query, licence,
+extra)` builds the series metadata (unit MW unless `extra` says otherwise), `trimBaseUrl` normalises a base-URL option,
+and the time constants `HOUR_MS` and `DAY_MS` come from `core/time.ts`.
+
 A border or production type that an adapter does not publish is a `ConfigError`, raised before any request;
 `NoDataError` stays reserved for "the source answered nothing". Energy-Charts borders are the exception: they depend
 on the response, so a missing one is `NoDataError`.
@@ -587,11 +597,28 @@ AGPL or an unclear licence: a schematic tile map is the default.
 - Data source, in this order: `?data=<url>` (a folder with `manifest.json`), `./data/` next to `index.html` when served
   over http(s), then the bundled sample (`web/sample/`, built from recorded keyless fixtures by `npm run sample`). The
   user can also open an export folder from disk. The build is a single classic script with relative paths, so `dist/` also opens from
-  plain files.
+  plain files (checked in S7: `web/dist/index.html` opened as `file://` in a headless Chromium renders the sample).
 
 ## 12. Quality rules
 
 - No test touches the network or needs a key.
 - DST and the PT60M -> PT15M change are covered in core, in the ENTSO-E adapter and in the store.
-- No secrets, raw dumps or client names in the repository; `scripts/prepublish-check.mjs` (S7) enforces it.
+- No secrets, raw dumps or client names in the repository; `scripts/prepublish-check.mjs` (S7, `npm run check`)
+  enforces it. It scans the working tree (tracked and untracked, not ignored files) and every commit of every ref for
+  - secrets: ENTSO-E tokens, API-key headers and `*_API_KEY=` style assignments, private keys, GitHub / npm / AWS /
+    model-provider keys, npm registry auth; committed `.env` files (except `.env.example`), `.duckdb` / `.parquet`
+    files and anything under `data/`;
+  - clean-room names (CLAUDE.md) in files and commit messages; only the files that state the rule may name them;
+  - AI attribution lines in files and commit messages;
+  - sources: every row of a `docs/sources.md` table with a status column has a link (or refers to a source above)
+    unless it is *unverified*, *left out* or *not built*, and every host written in `src/**/*.ts` is listed there;
+  - lockfiles: every `resolved` URL points at `https://registry.npmjs.org`.
+
+  Working-tree findings fail the check. History is never rewritten: a history finding is reviewed and recorded in
+  `scripts/prepublish-known.json` (commit prefix, rule, path, note), and only unrecorded ones fail. Exit codes 0 clean,
+  1 findings, 2 the check could not run (also on a shallow clone); `--no-history` skips the history scan. The history
+  scan reads paths from a name listing (so binary dumps count) and lines from the patches, with git's path quoting,
+  diff prefixes and text conversion pinned; merge commits are not diffed, since the workflow rebases.
+- Root and `web/` carry an `.npmrc` that pins the public npm registry, so a machine-wide mirror never ends up in the
+  lockfiles.
 - Commits in English, no AI attribution.

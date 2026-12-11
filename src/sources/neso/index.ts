@@ -14,8 +14,7 @@ import { HttpError, ParseError } from '../../core/errors.js';
 import type { Licence } from '../../core/licence.js';
 import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
-import { localDate, zonedMidnightUtc } from '../../core/time.js';
-import type { Interval } from '../../core/time.js';
+import { DAY_MS, HOUR_MS, localDate, zonedMidnightUtc, type Interval } from '../../core/time.js';
 import {
   buildSeries,
   checkQuery,
@@ -24,6 +23,8 @@ import {
   parseJson,
   requireData,
   requireSupported,
+  seriesMeta,
+  trimBaseUrl,
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
@@ -57,8 +58,6 @@ export const NESO_PSR: Readonly<Record<string, string>> = {
 
 const LONDON = 'Europe/London';
 const HALF_HOUR = 1_800_000;
-const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
 const MONTHS = [
   'january', 'february', 'march', 'april', 'may', 'june',
   'july', 'august', 'september', 'october', 'november', 'december',
@@ -128,7 +127,7 @@ export class NesoAdapter implements SourceAdapter {
   readonly #packages = new Map<string, Promise<Resource[]>>();
 
   constructor(options: { baseUrl?: string } = {}) {
-    this.#baseUrl = (options.baseUrl ?? NESO_BASE_URL).replace(/\/+$/, '');
+    this.#baseUrl = trimBaseUrl(options.baseUrl ?? NESO_BASE_URL);
   }
 
   capabilities(): Capability[] {
@@ -141,14 +140,7 @@ export class NesoAdapter implements SourceAdapter {
 
   async fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]> {
     checkQuery(SOURCE, this.capabilities(), query);
-    const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => ({
-      source: SOURCE,
-      metric: query.metric,
-      area: query.area,
-      unit: 'MW',
-      licence: NESO_LICENCE,
-      ...extra,
-    });
+    const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => seriesMeta(SOURCE, query, NESO_LICENCE, extra);
     let series: Series[] = [];
     if (query.metric === 'load.actual') {
       series = buildSeries(meta(), await this.#demand(query, ctx), query, ['PT30M'], 'PT30M');

@@ -12,7 +12,7 @@ import { ParseError } from '../../core/errors.js';
 import type { Licence } from '../../core/licence.js';
 import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
-import { addDays, localDate } from '../../core/time.js';
+import { DAY_MS, addDays, localDate } from '../../core/time.js';
 import { chunkPeriod } from '../../http/chunk.js';
 import {
   buildSeries,
@@ -23,6 +23,8 @@ import {
   parseJson,
   requireData,
   requireSupported,
+  seriesMeta,
+  trimBaseUrl,
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
@@ -50,7 +52,6 @@ export const ENERGINET_PRICE_LICENCE: Licence = Object.freeze({
 const AREAS = ['DK1', 'DK2'] as const;
 const DK_TZ = 'Europe/Copenhagen';
 const PAGE_SIZE = 10_000;
-const DAY_MS = 86_400_000;
 
 /** ElectricityProdex5MinRealtime column -> psrType. */
 const PRODEX_PSR: Readonly<Record<string, string>> = {
@@ -114,7 +115,7 @@ export class EnerginetAdapter implements SourceAdapter {
   readonly #baseUrl: string;
 
   constructor(options: { baseUrl?: string } = {}) {
-    this.#baseUrl = (options.baseUrl ?? ENERGINET_BASE_URL).replace(/\/+$/, '');
+    this.#baseUrl = trimBaseUrl(options.baseUrl ?? ENERGINET_BASE_URL);
   }
 
   capabilities(): Capability[] {
@@ -128,14 +129,7 @@ export class EnerginetAdapter implements SourceAdapter {
 
   async fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]> {
     checkQuery(SOURCE, this.capabilities(), query);
-    const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => ({
-      source: SOURCE,
-      metric: query.metric,
-      area: query.area,
-      unit: 'MW',
-      licence: ENERGINET_LICENCE,
-      ...extra,
-    });
+    const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => seriesMeta(SOURCE, query, ENERGINET_LICENCE, extra);
     let series: Series[] = [];
     if (query.metric === 'price.dayAhead') {
       const records = await this.#records(DAY_AHEAD, query, ctx);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ENTSOE_TP_LICENCE,
   LicenceError,
   ParseError,
   UNKNOWN_LICENCE,
@@ -21,6 +20,7 @@ import {
   type Point,
   type Series,
 } from '../src/core/index.js';
+import { ENTSOE_TP_LICENCE } from '../src/sources/index.js';
 
 const H = 3_600_000;
 const Q = 900_000;

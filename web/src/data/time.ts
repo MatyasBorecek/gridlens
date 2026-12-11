@@ -4,20 +4,20 @@
  * assumed to have 24 hours.
  */
 import {
+  DAY_MS,
   DELIVERY_TIME_ZONE,
+  HOUR_MS,
   addDays,
   deliveryDay,
   deliveryDayOf,
+  localDate,
   tzOffsetMs,
   zonedMidnightUtc,
   zonedParts,
   type Interval,
 } from '../../../src/core/time.js';
 
-export { DELIVERY_TIME_ZONE };
-
-export const HOUR_MS = 3_600_000;
-export const DAY_MS = 86_400_000;
+export { DAY_MS, DELIVERY_TIME_ZONE, HOUR_MS };
 
 /** How the dashboard shows times: the zone's own local time, CET (the delivery-day zone) or UTC. */
 export type TimeZoneMode = 'local' | 'cet' | 'utc';
@@ -132,7 +132,7 @@ export function axisTicks(start: number, end: number, timeZone: string, maxTicks
   const spanD = spanH / 24;
   const stepD = TICK_STEPS_D.find((s) => spanD / s <= maxTicks) ?? Math.ceil(spanD / maxTicks);
   // Count days from a fixed epoch date so the ticks do not jump while the window moves.
-  let date = localDateOf(start, timeZone);
+  let date = localDate(start, timeZone);
   const epochDays = Math.round(Date.parse(`${date}T00:00:00Z`) / DAY_MS);
   date = addDays(date, (stepD - (epochDays % stepD)) % stepD);
   for (let i = 0; i < 1000; i++) {
@@ -142,11 +142,6 @@ export function axisTicks(start: number, end: number, timeZone: string, maxTicks
     date = addDays(date, stepD);
   }
   return ticks;
-}
-
-function localDateOf(t: number, timeZone: string): string {
-  const p = zonedParts(t, timeZone);
-  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
 }
 
 /**

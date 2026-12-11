@@ -3,7 +3,6 @@ import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
-  ENTSOE_TP_LICENCE,
   HttpError,
   NoDataError,
   ParseError,
@@ -14,6 +13,7 @@ import {
 import { HttpClient, type FetchLike, type Sleep } from '../src/http/index.js';
 import {
   ENTSOE_REJECTED,
+  ENTSOE_TP_LICENCE,
   ENTSOE_TRUNCATED,
   EntsoeAdapter,
   PRICE_PT15M_FROM,

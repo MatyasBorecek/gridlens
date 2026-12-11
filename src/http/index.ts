@@ -7,6 +7,7 @@ export type {
   HttpRequest,
   HttpResponse,
   RetryPolicy,
+  SetTimer,
 } from './client.js';
 export { chunkPeriod } from './chunk.js';
 export type { MaxSpan } from './chunk.js';

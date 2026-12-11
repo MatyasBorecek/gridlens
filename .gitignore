@@ -10,3 +10,7 @@ data/
 *.duckdb
 *.parquet
 .DS_Store
+# Editor and local tool state.
+.idea/
+.claude/worktrees/
+.claude/settings.local.json

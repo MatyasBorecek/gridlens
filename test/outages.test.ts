@@ -315,6 +315,28 @@ describe('cli: fetch --outages and analyse', () => {
     expect(badThreshold.err).toMatch(/--threshold expects a share above 0 and at most 1\.5, got '2'/);
   });
 
+  it('prints help and rejects malformed analyse options before opening the store', async () => {
+    const help = await cli(['analyse', '--help'], deps);
+    expect(help.code).toBe(EXIT_OK);
+    expect(help.out).toMatch(/^Usage:\n {2}analyse/);
+    expect(help.out).toMatch(/Analyses:\n/);
+    const cases: [string[], RegExp][] = [
+      [['negative-prices', 'mtu-spread'], /one analysis name/],
+      [['negative-prices', '--area', ' , '], /--area is empty/],
+      [['border-capacity', '--area', 'CZ', '--area-to', ' '], /--area-to is empty/],
+      [['negative-prices', '--tz', 'Mars/Base'], /unknown time zone 'Mars\/Base'/],
+      [['negative-prices', '--to', '2025-01-02'], /--to needs --from/],
+      [['negative-prices', '--from', '2025-01-02', '--to', '2025-01-01'], /--to must be after --from/],
+      [['negative-prices', '--source', 'Not A Source'], /malformed source id/],
+      [['border-capacity', '--threshold', 'abc'], /--threshold expects/],
+    ];
+    for (const [args, message] of cases) {
+      const result = await cli(['analyse', ...args], deps);
+      expect(result.code, args.join(' ')).toBe(EXIT_USAGE);
+      expect(result.err).toMatch(message);
+    }
+  });
+
   it('runs an analysis over fetched prices as a table and as JSON', async () => {
     const fetched = await cli(['fetch', '--source', 'entsoe', '--metric', 'price.dayAhead', '--area', 'CZ', '--from', '2025-01-01'], deps);
     expect(fetched.code).toBe(EXIT_OK);
@@ -323,6 +345,12 @@ describe('cli: fetch --outages and analyse', () => {
     expect(table.code).toBe(EXIT_OK);
     expect(table.out).toMatch(/^Negative day-ahead prices, 2024-12-31T23:00:00.000Z \.\. 2025-01-02T23:00:00.000Z\n/);
     expect(table.out).toMatch(/Licences: CC-BY-4\.0\n$/);
+    // Two series under the same licence name it once.
+    await cli(['fetch', '--source', 'entsoe', '--metric', 'price.dayAhead', '--area', 'SK', '--from', '2025-01-01'], deps);
+    const two = await cli(['analyse', 'negative-prices', '--area', 'CZ,SK', '--from', '2025-01-01', '--to', '2025-01-03'], deps);
+    expect(two.err).toBe('');
+    expect(two.out).toMatch(/\nSK +2025-01 /);
+    expect(two.out).toMatch(/Licences: CC-BY-4\.0\n$/);
     const asJson = await cli(['analyse', 'negative-prices', '--area', 'CZ', '--json'], deps);
     const result = JSON.parse(asJson.out);
     expect(result).toMatchObject({ analysis: 'negative-prices', redistributable: true });

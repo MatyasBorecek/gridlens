@@ -4,10 +4,10 @@ import type { MetricId } from '../core/metrics.js';
 import type { Outage } from '../core/outage.js';
 import { compareResolution, resolutionMs, type Resolution } from '../core/resolution.js';
 import type { Series, SourceId } from '../core/series.js';
-import { DELIVERY_TIME_ZONE, addResolution, localDate, toIso, type Interval } from '../core/time.js';
+import { DELIVERY_TIME_ZONE, HOUR_MS, addResolution, localDate, toIso, type Interval } from '../core/time.js';
 import type { CoverageRow, OutageFilter, OutageReader, StoreReader } from '../store/store.js';
 
-export const HOUR_MS = 3_600_000;
+export { HOUR_MS };
 
 /** Production types of wind and solar generation: B16 solar, B18 wind offshore, B19 wind onshore. */
 export const WIND_SOLAR_PSR_TYPES = ['B16', 'B18', 'B19'] as const;

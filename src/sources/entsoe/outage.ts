@@ -1,7 +1,7 @@
 import { ParseError } from '../../core/errors.js';
-import { ENTSOE_TP_LICENCE } from '../../core/licence.js';
 import type { Outage, OutageAssetKind, OutageKind, OutageStatus } from '../../core/outage.js';
 import { findZoneByEic } from '../../core/zones.js';
+import { ENTSOE_TP_LICENCE } from './params.js';
 import { child, children, expandPeriod, requiredText, text, toInstant, toNumber, type XmlNode } from './xml.js';
 
 /**

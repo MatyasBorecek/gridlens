@@ -13,7 +13,7 @@ import type { Licence } from '../../core/licence.js';
 import type { MetricId } from '../../core/metrics.js';
 import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
-import { parseInstant, toIso } from '../../core/time.js';
+import { DAY_MS, parseInstant, toIso } from '../../core/time.js';
 import { chunkPeriod } from '../../http/chunk.js';
 import {
   buildSeries,
@@ -24,6 +24,8 @@ import {
   parseJson,
   requireData,
   requireSupported,
+  seriesMeta,
+  trimBaseUrl,
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
@@ -69,7 +71,6 @@ export const ODRE_EXCHANGE: Readonly<Record<string, string>> = {
 
 const RESOLUTIONS: readonly Resolution[] = ['PT60M', 'PT30M', 'PT15M'];
 const PAGE = 100;
-const DAY_MS = 86_400_000;
 
 const LOAD_FIELD: Partial<Record<MetricId, string>> = {
   'load.actual': 'consommation',
@@ -92,7 +93,7 @@ export class OdreAdapter implements SourceAdapter {
   readonly #baseUrl: string;
 
   constructor(options: { baseUrl?: string } = {}) {
-    this.#baseUrl = (options.baseUrl ?? ODRE_BASE_URL).replace(/\/+$/, '');
+    this.#baseUrl = trimBaseUrl(options.baseUrl ?? ODRE_BASE_URL);
   }
 
   capabilities(): Capability[] {
@@ -107,14 +108,7 @@ export class OdreAdapter implements SourceAdapter {
 
   async fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]> {
     checkQuery(SOURCE, this.capabilities(), query);
-    const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => ({
-      source: SOURCE,
-      metric: query.metric,
-      area: query.area,
-      unit: 'MW',
-      licence: ODRE_LICENCE,
-      ...extra,
-    });
+    const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => seriesMeta(SOURCE, query, ODRE_LICENCE, extra);
     const build = (m: SeriesMeta, raw: RawPoint[]): Series[] => buildSeries(m, raw, query, RESOLUTIONS, 'PT15M');
     let series: Series[] = [];
     const loadField = LOAD_FIELD[query.metric];

@@ -75,7 +75,7 @@ async function analyseCommand(args: string[], io: Io, deps: CliDeps): Promise<nu
     out.push(t.rows.length > 0 ? table(t.header, t.rows) : '(no rows)\n');
   }
   if (result.notes.length > 0) out.push(`\nNotes:\n${result.notes.map((n) => `  - ${n}\n`).join('')}`);
-  const licences = result.licences.map((l) => l.id).join(', ');
+  const licences = [...new Set(result.licences.map((l) => l.id))].join(', ');
   out.push(
     `\nLicences: ${licences === '' ? '-' : licences}${result.redistributable ? '' : ' (restricted: not for publication)'}\n`,
   );

@@ -1,10 +1,9 @@
 import { ParseError } from '../../core/errors.js';
-import { ENTSOE_TP_LICENCE } from '../../core/licence.js';
 import type { Unit } from '../../core/metrics.js';
 import type { Resolution } from '../../core/resolution.js';
 import { mergeSeries, seriesKey, type Point, type Series } from '../../core/series.js';
 import { deliveryDayOf } from '../../core/time.js';
-import type { EntsoeMetric } from './params.js';
+import { ENTSOE_TP_LICENCE, type EntsoeMetric } from './params.js';
 import { child, children, expandPeriod, text, type XmlNode } from './xml.js';
 
 /** Conversion of ENTSO-E TimeSeries (one document, or every page of one chunk) into gridlens series (design §6). */

@@ -1,0 +1,50 @@
+[
+  {
+    "commit": "fab0a012f18f8cad5f4c9f709470d3b9bfcebab9",
+    "rule": "clean-room",
+    "path": "web/package-lock.json",
+    "note": "Lockfile resolved packages through a private npm mirror (host name only, no credentials). Fixed in S7 by pointing resolved URLs at registry.npmjs.org; history is not rewritten."
+  },
+  {
+    "commit": "fab0a012f18f8cad5f4c9f709470d3b9bfcebab9",
+    "rule": "lockfile",
+    "path": "web/package-lock.json",
+    "note": "Lockfile resolved packages through a private npm mirror (host name only, no credentials). Fixed in S7 by pointing resolved URLs at registry.npmjs.org; history is not rewritten."
+  },
+  {
+    "commit": "9ebb298ce050311b4a5afd7f4183b54bc90973f0",
+    "rule": "clean-room",
+    "path": "package-lock.json",
+    "note": "Lockfile resolved packages through a private npm mirror (host name only, no credentials). Fixed in S7 by pointing resolved URLs at registry.npmjs.org; history is not rewritten."
+  },
+  {
+    "commit": "9ebb298ce050311b4a5afd7f4183b54bc90973f0",
+    "rule": "lockfile",
+    "path": "package-lock.json",
+    "note": "Lockfile resolved packages through a private npm mirror (host name only, no credentials). Fixed in S7 by pointing resolved URLs at registry.npmjs.org; history is not rewritten."
+  },
+  {
+    "commit": "c5cbf296694330f0f900b5887945a4e8fae9f809",
+    "rule": "clean-room",
+    "path": "package-lock.json",
+    "note": "Lockfile resolved packages through a private npm mirror (host name only, no credentials). Fixed in S7 by pointing resolved URLs at registry.npmjs.org; history is not rewritten."
+  },
+  {
+    "commit": "c5cbf296694330f0f900b5887945a4e8fae9f809",
+    "rule": "lockfile",
+    "path": "package-lock.json",
+    "note": "Lockfile resolved packages through a private npm mirror (host name only, no credentials). Fixed in S7 by pointing resolved URLs at registry.npmjs.org; history is not rewritten."
+  },
+  {
+    "commit": "34f1671d0c26e8c05484e2e641f37da48ef0c277",
+    "rule": "clean-room",
+    "path": "package-lock.json",
+    "note": "Lockfile resolved packages through a private npm mirror (host name only, no credentials). Fixed in S7 by pointing resolved URLs at registry.npmjs.org; history is not rewritten."
+  },
+  {
+    "commit": "34f1671d0c26e8c05484e2e641f37da48ef0c277",
+    "rule": "lockfile",
+    "path": "package-lock.json",
+    "note": "Lockfile resolved packages through a private npm mirror (host name only, no credentials). Fixed in S7 by pointing resolved URLs at registry.npmjs.org; history is not rewritten."
+  }
+]

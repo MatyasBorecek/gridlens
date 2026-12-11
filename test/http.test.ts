@@ -6,10 +6,11 @@ import {
   parseRetryAfter,
   type FetchLike,
   type HttpClientOptions,
+  type SetTimer,
   type Sleep,
 } from '../src/http/index.js';
 import { collectSecrets, maskHeaders, maskSecrets, maskText, maskUrl } from '../src/http/mask.js';
-import { TokenBucket } from '../src/http/rate-limit.js';
+import { TokenBucket, realSleep } from '../src/http/rate-limit.js';
 
 /** A clock that only moves when the code under test sleeps. */
 function fakeTime(start = 1_000_000) {
@@ -233,6 +234,28 @@ describe('HttpClient', () => {
     await expect(c.http.get('x', 'https://a.test/')).rejects.toThrow(/timed out after 20 ms/);
   });
 
+  it('runs the timeout on an injected timer and cancels it after each attempt', async () => {
+    const timers: { ms: number; fire: () => void; cancelled: boolean }[] = [];
+    const setTimer: SetTimer = (fire, ms) => {
+      const timer = { ms, fire, cancelled: false };
+      timers.push(timer);
+      return () => {
+        timer.cancelled = true;
+      };
+    };
+    // The first attempt hangs until its timer fires; no real time passes.
+    const hang = (_url: string, init: RequestInit) =>
+      new Promise<Response>((_, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+        timers[timers.length - 1]?.fire();
+      });
+    const { http, calls } = client([hang, new Response('ok')], { setTimer, timeoutMs: 5_000 });
+    expect((await http.get('x', 'https://a.test/')).text()).toBe('ok');
+    expect(calls).toHaveLength(2);
+    expect(timers.map((t) => t.ms)).toEqual([5_000, 5_000]);
+    expect(timers.every((t) => t.cancelled)).toBe(true);
+  });
+
   it('rejects with the caller abort reason and does not retry', async () => {
     const controller = new AbortController();
     const reason = new Error('stop');
@@ -425,5 +448,22 @@ describe('masking free text', () => {
 
   it('stops a masked value at whitespace', () => {
     expect(maskUrl('failed for https://a.test/?token=abc (ECONNRESET)')).toBe('failed for https://a.test/?token=*** (ECONNRESET)');
+  });
+});
+
+describe('realSleep', () => {
+  it('resolves after the delay, also for a negative one', async () => {
+    await expect(realSleep(1)).resolves.toBeUndefined();
+    await expect(realSleep(-5)).resolves.toBeUndefined();
+  });
+
+  it('rejects with the reason when the signal aborts before or during the wait', async () => {
+    const before = new AbortController();
+    before.abort(new Error('gone'));
+    await expect(realSleep(10_000, before.signal)).rejects.toThrow('gone');
+    const during = new AbortController();
+    const waiting = realSleep(10_000, during.signal);
+    during.abort(new Error('stop'));
+    await expect(waiting).rejects.toThrow('stop');
   });
 });

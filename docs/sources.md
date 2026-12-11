@@ -63,6 +63,7 @@ and whose XML models are generated from the official IEC 62325 schemas (https://
 | Free re-use applies to a "List of Data Available for Free Re-use" | official | https://annualreport2020.entsoe.eu/transparency-regulation |
 | Day-ahead and intraday prices are not on that list; they belong to the power exchanges and re-use needs their agreement | secondary | https://speakerdeck.com/voltstack/can-you-republish-european-power-prices |
 | Official Terms of Use text and attribution wording | unverified | |
+| Platform home page, used as the licence and attribution link of ENTSO-E series | official | https://transparency.entsoe.eu/ |
 
 Consequence: ENTSO-E prices are stored with `redistributable: false` until the official terms are read.
 
@@ -71,6 +72,7 @@ Consequence: ENTSO-E prices are stored with `redistributable: false` until the o
 | Source | Fact | Status | Source |
 |---|---|---|---|
 | Energy-Charts | API `https://api.energy-charts.info`, no key; endpoints `public_power`, `total_power`, `installed_power`, `price`, `cbet`, `cbpf`, `frequency`, `ren_share`, `signal` | official | https://api.energy-charts.info/ |
+| Energy-Charts | CC BY 4.0 licence text, linked from every CC BY series | official | https://creativecommons.org/licenses/by/4.0/ |
 | Energy-Charts | Default licence CC BY 4.0; day-ahead prices are CC BY only for some zones, others are for private and internal use; each response carries a `license` field | official | https://api.energy-charts.info/ |
 | Energy-Charts | Rate limit 2 requests per minute with a burst of 4 (`/price` burst 2), per IP and endpoint; HTTP 429 with `Retry-After`; timestamps mark the period start | official | https://api.energy-charts.info/ |
 | Energy-Charts | `/price` is CC BY 4.0 ("from Bundesnetzagentur \| SMARD.de") only for AT, BE, CH, CZ, DE-LU, DE-AT-LU, DK1, DK2, FR, HU, IT-North, NL, NO2, PL, SE4, SI; other zones "for private and internal use only"; the adapter reads `license_info` per response and stores anything not CC BY 4.0 as not redistributable | official | https://api.energy-charts.info/openapi.json |

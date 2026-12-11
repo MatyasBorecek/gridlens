@@ -1,6 +1,7 @@
 import { ConfigError } from '../../core/errors.js';
 import { isPsrType, type MetricId } from '../../core/metrics.js';
 import { getZone } from '../../core/zones.js';
+import type { Licence } from '../../core/licence.js';
 import type { OutageKind, OutageStatus } from '../../core/outage.js';
 import type { OutageQuery, SeriesQuery } from '../types.js';
 
@@ -8,6 +9,17 @@ import type { OutageQuery, SeriesQuery } from '../types.js';
  * Request parameters of the ENTSO-E Transparency Platform RESTful API (design §6, docs/sources.md §1 and §2).
  * Every value here comes from the public API documentation or a public reference client linked in docs/sources.md.
  */
+
+/**
+ * ENTSO-E Transparency Platform data. Not redistributable until the official terms of use are verified (design
+ * §4.4, docs/sources.md).
+ */
+export const ENTSOE_TP_LICENCE: Licence = Object.freeze({
+  id: 'ENTSOE-TP',
+  attribution: 'ENTSO-E Transparency Platform',
+  url: 'https://transparency.entsoe.eu/',
+  redistributable: false,
+});
 
 export const ENTSOE_DEFAULT_URL = 'https://web-api.tp.entsoe.eu/api';
 
