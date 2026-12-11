@@ -4,6 +4,7 @@ import { GridlensError } from '../core/errors.js';
 import { SYNC_AREAS, isSyncArea, listZones, neighbours, type Zone } from '../core/zones.js';
 import { SOURCE_CATALOG } from '../sources/catalog.js';
 import { createDefaultRegistry, type AdapterRegistry } from '../sources/registry.js';
+import { STORE_HELP, StoreUsageError, isStoreCommand, runStoreCommand, type StoreCliDeps } from './store-commands.js';
 
 /** Where the CLI writes. Injected so tests can capture output. */
 export interface CliIo {
@@ -11,7 +12,7 @@ export interface CliIo {
   stderr: (text: string) => void;
 }
 
-export interface CliDeps {
+export interface CliDeps extends StoreCliDeps {
   registry?: AdapterRegistry;
   env?: Readonly<Record<string, string | undefined>>;
 }
@@ -38,7 +39,7 @@ Commands:
                --json             machine-readable output
   sources    List data sources
                --json             machine-readable output
-
+${STORE_HELP}
 Options:
   -h, --help       show this help
   -v, --version    print the version
@@ -168,10 +169,11 @@ export async function run(argv: readonly string[], io: CliIo, deps: CliDeps = {}
       case 'sources':
         return sourcesCommand(rest, io, deps);
       default:
+        if (isStoreCommand(first)) return await runStoreCommand(first, rest, io, deps);
         throw new UsageError(`Unknown command '${first}'.`);
     }
   } catch (err) {
-    if (err instanceof UsageError) {
+    if (err instanceof UsageError || err instanceof StoreUsageError) {
       io.stderr(`gridlens: ${err.message}\nRun 'gridlens --help' for usage.\n`);
       return EXIT_USAGE;
     }

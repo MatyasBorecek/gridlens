@@ -32,5 +32,8 @@
     "typescript": "^5.8.0",
     "vitest": "^4.1.0"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.1"
+  }
 }

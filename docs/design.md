@@ -247,22 +247,106 @@ Fixtures: until a token exists, fixtures are synthetic XML built from the public
 
 ## 7. Store (S3)
 
-- `@duckdb/node-api`; database file under `data/` (gitignored). Before relying on it, S3 confirms it installs and runs
-  on Node 20 on Windows in CI; if not, the fallback is the package's LTS line.
-- One long table:
+- `@duckdb/node-api` (pinned exactly; MIT; prebuilt bindings, no build step). The package declares no `engines`
+  range; it runs on Node 24 on Windows locally and CI runs it on Node 20 and 22 on Windows, Linux and macOS.
+- Database file `data/gridlens.duckdb` (gitignored) unless `--db` or `GRIDLENS_DB` says otherwise; `:memory:` for
+  tests. Every connection runs with `TimeZone = 'UTC'`. `status`, `sql` and `export` open the file read-only, so `sql`
+  cannot change the store, and several readers can run at once; `fetch` is the only writer. `sql` also runs without
+  external access (no `COPY ... TO`, `read_csv`, extensions or URLs) and takes exactly one statement, so it cannot
+  write files or export past the licence gate.
+- One long table. `licence_attribution` and `licence_url` keep the rest of the `Licence` so an export can credit the
+  source without the catalog:
 
 ```sql
 CREATE TABLE points (
-  source TEXT, metric TEXT, area TEXT, area_to TEXT, psr_type TEXT,
-  resolution TEXT, unit TEXT,
-  ts TIMESTAMPTZ, value DOUBLE,
-  licence TEXT, redistributable BOOLEAN, fetched_at TIMESTAMPTZ
+  source TEXT NOT NULL, metric TEXT NOT NULL, area TEXT NOT NULL,
+  area_to TEXT NOT NULL DEFAULT '', psr_type TEXT NOT NULL DEFAULT '',
+  resolution TEXT NOT NULL, unit TEXT NOT NULL,
+  ts TIMESTAMPTZ NOT NULL, value DOUBLE,
+  licence TEXT NOT NULL, redistributable BOOLEAN NOT NULL, fetched_at TIMESTAMPTZ NOT NULL,
+  licence_attribution TEXT NOT NULL DEFAULT '', licence_url TEXT,
+  PRIMARY KEY (source, metric, area, area_to, psr_type, resolution, ts)
 );
 ```
 
-- Upsert on (source, metric, area, area_to, psr_type, resolution, ts); empty string instead of NULL in key columns.
-- `coverage` view: first and last timestamp and count per series key, used for incremental fetch.
-- Export to Parquet, CSV and JSON through DuckDB `COPY`.
+- `ts` is the period start. Empty string instead of NULL in the key columns `area_to` and `psr_type`. `value` NULL is
+  a gap the source reported; it still counts as stored.
+- Upsert: every series is validated first (`assertValidSeries`), then all points of one call are written in one
+  transaction (`INSERT ... ON CONFLICT DO UPDATE`); if the same point occurs twice in one call, the later series
+  wins. A re-fetch replaces value, unit, licence and `fetched_at`.
+- `store_meta` holds `schema_version` (1).
+- `coverage` view, one row per series key: unit, first and last `ts`, number of points and of NULL values, licence,
+  `redistributable` (true only if every point is), last `fetched_at`. When a series mixes licences, the reported
+  licence is a non-redistributable one, so it explains the flag; otherwise it is the licence of the latest fetch.
+  Points keep their own licence, so Parquet and CSV exports carry it per point; the JSON export names one licence per
+  series (a known limit when a source changes between two redistributable licences).
+
+### Incremental fetch
+
+`fetch` turns its arguments (or a config file) into one job per area: `[from, to)` in UTC. For each job it reads
+which parts of the range the store already covers and asks the adapter only for the rest; `--refetch` asks for the
+whole range again. A stored point covers `[ts, ts + resolution)`; points of every resolution count, so a series that
+changes from PT60M to PT15M has no seam. Calendar periods (P1D, P1M, P1Y) end at the next boundary in the area's time
+zone when the point starts on one of its boundaries, otherwise in CET. A job without `psrType` counts points of every production type of the
+metric and area. An adapter's `NoDataError` is an empty answer, not a failure; any other error fails that job (the
+others still run; exit code 1). Known limits, accepted for now:
+
+- A part of the range the source never fills (a period it does not publish) is asked for again on every run.
+- After a fetch with `psrType`, a later fetch of the same range without `psrType` sees the range as covered.
+- Long ranges go to the adapter as one request; splitting them to the source's limits is the adapter's job.
+- Every gap inside the range is its own request.
+
+### Export
+
+`gridlens export --format parquet|csv|json --out <dir> [--public]` writes into `<dir>` (created when missing). Earlier
+`manifest.json`, `points.*` and `series/` there are replaced and other files are kept; if those names exist but there
+is no gridlens manifest, the export refuses the directory and deletes nothing. The export is not atomic: if it fails
+half-way, run it again.
+
+- Parquet and CSV: `manifest.json` and one data file, `points.parquet` or `points.csv`, written by DuckDB `COPY`,
+  with the columns of `points` (`area_to` and `psr_type` NULL instead of empty), sorted by key and `ts`. Parquet
+  keeps `TIMESTAMPTZ`; CSV has ISO 8601 UTC text (`2025-01-01T00:00:00.000Z`).
+- JSON: `manifest.json` and one file per series under `series/`, written by gridlens (not `COPY`), because the
+  dashboard (S6) loads a series at a time.
+- `--public`: only series whose every point is redistributable; the others are listed on stderr. If the store holds
+  data and none of it is redistributable, the export fails with `LicenceError` and writes nothing.
+
+**JSON export format, version 1.** This is the contract with the dashboard (S6). Times are ISO 8601 UTC with
+milliseconds and mark period starts; optional fields are left out, never `null`. Any incompatible change raises
+`version`.
+
+```jsonc
+// manifest.json
+{
+  "format": "gridlens-export",
+  "version": 1,
+  "generatedAt": "2025-01-10T12:00:00.000Z",
+  "public": true,                  // true with --public, else false
+  "dataFormat": "json",            // "parquet" | "csv" | "json"
+  // "data": "points.parquet",     // Parquet and CSV only: the data file
+  "licences": [                    // distinct licences of the exported series, sorted by id
+    { "id": "CC-BY-4.0", "attribution": "...", "url": "https://...", "redistributable": true, "sources": ["entsoe"] }
+  ],
+  "series": [                      // sorted by source, metric, area, areaTo, psrType, resolution
+    {
+      "file": "series/entsoe.price_dayAhead.CZ.PT60M.json",   // JSON only, relative, forward slashes
+      "key": "entsoe|price.dayAhead|CZ|||PT60M",               // source|metric|area|areaTo|psrType|resolution
+      "source": "entsoe", "metric": "price.dayAhead", "area": "CZ",
+      // "areaTo": "DE-LU", "psrType": "B16",                  // when the series has them
+      "resolution": "PT60M", "unit": "EUR/MWh",
+      "licence": { "id": "CC-BY-4.0", "attribution": "...", "url": "https://...", "redistributable": true },
+      "first": "2025-01-01T00:00:00.000Z", "last": "2025-01-31T23:00:00.000Z",
+      "count": 744,                // stored points, null values included
+      "nulls": 0
+    }
+  ]
+}
+```
+
+A series file holds its manifest entry without `file`, plus `"points": [["2025-01-01T00:00:00.000Z", 87.5], ...]`:
+pairs of period start and value (`null` for a reported gap), sorted by time, without the periods the store has no
+point for. File names are `source.metric.area[.to-AREA][.psr-TYPE].resolution.json` with characters other than
+`A-Z a-z 0-9 _ -` replaced by `_`; a name that would clash (also case-insensitively) gets `~2`, `~3`, ...
 
 ## 8. CLI
 
@@ -270,16 +354,36 @@ CREATE TABLE points (
 gridlens zones [--country CZ] [--sync-area CE] [--all] [--json]   # --all adds zones that no longer exist
 gridlens sources [--json]
 gridlens fetch --source entsoe --metric price.dayAhead --area CZ,DE-LU --from 2025-01-01 --to 2025-02-01
+               [--area-to DE-LU] [--psr-type B16] [--tz Europe/Brussels] [--refetch] [--json]
 gridlens fetch --config gridlens.config.json     # everything listed, only missing periods
-gridlens status                                   # coverage per series
+gridlens status [--json]                          # coverage per series
 gridlens sql "SELECT ..." [--format table|csv|json]
-gridlens export --format parquet|csv|json --out <dir> [--public]
+gridlens export --format parquet|csv|json --out <dir> [--public] [--json]
 gridlens analyse <name> [options]                 # S5
 ```
 
 - Exit codes: 0 ok, 1 runtime error, 2 usage error.
 - Human output on stdout, diagnostics on stderr, `--json` for machine output.
-- Dates on the command line are UTC unless `--tz` is given.
+- Dates on the command line are UTC unless `--tz` is given. A plain date (`2025-01-01`) is midnight in that zone; an
+  ISO instant with `Z` or an offset is taken as it is. `--to` defaults to the start of tomorrow, so a run fetches up to
+  and including today.
+- The store commands take `--db <file>`; otherwise `GRIDLENS_DB`, otherwise `data/gridlens.duckdb` in the working
+  directory. The CLI loads `.env` from the working directory at start (`process.loadEnvFile`, Node 20.12 and later);
+  variables already set in the environment win.
+- Fetch config (`--config`): a JSON object. Top-level `from`, `to` and `timeZone` are defaults for every entry; each
+  entry of `fetch` has `source`, `metric`, exactly one of `area` / `areas`, and optionally `areaTo`, `psrType`,
+  `from`, `to`. Unknown fields are an error. `--tz` overrides the file's `timeZone`.
+
+```json
+{
+  "timeZone": "Europe/Brussels",
+  "from": "2025-01-01",
+  "fetch": [
+    { "source": "entsoe", "metric": "price.dayAhead", "areas": ["CZ", "DE-LU"] },
+    { "source": "entsoe", "metric": "flow.physical", "area": "CZ", "areaTo": "DE-LU", "to": "2025-02-01" }
+  ]
+}
+```
 
 ## 9. National adapters (S4)
 

@@ -109,6 +109,6 @@ source):
 | Fact | Status | Source |
 |---|---|---|
 | `@duckdb/node-api` is the current DuckDB client for Node; the old `duckdb` package is deprecated; prebuilt binaries for Windows, Linux, macOS | official | https://duckdb.org/docs/stable/clients/node_neo/overview , https://www.npmjs.com/package/@duckdb/node-api |
-| Minimum Node version of `@duckdb/node-api` | unverified (S3 checks it in CI on Node 20) | |
+| `@duckdb/node-api` 2.0.1-r.1 declares no `engines` range; MIT; prebuilt bindings per platform (`@duckdb/node-bindings-win32-x64` etc.). Runs on Node 24 / Windows 11 locally; CI runs it on Node 20 and 22 on Windows, Linux and macOS | verified (S3: package metadata, local run, CI matrix) | https://www.npmjs.com/package/@duckdb/node-api , `.github/workflows/ci.yml` |
 | `fast-xml-parser` v5, MIT | official | https://www.npmjs.com/package/fast-xml-parser |
 | Existing Node clients (`entsoe-api-node`, `entsoe-api-client`) have no storage, CLI or cross-source model | official (package pages) | https://www.npmjs.com/package/entsoe-api-node , https://www.npmjs.com/package/entsoe-api-client |
