@@ -7,10 +7,9 @@ import {
   EnergyChartsAdapter,
   EnerginetAdapter,
   FingridAdapter,
-  NATIONAL_RATE_LIMITS,
   NesoAdapter,
   OdreAdapter,
-  nationalAdapters,
+  createDefaultRegistry,
   type FetchContext,
   type SeriesQuery,
 } from '../src/sources/index.js';
@@ -58,16 +57,20 @@ const q = (metric: SeriesQuery['metric'], area: string, start: string, end: stri
   end: utc(end),
   ...extra,
 });
+const nationalAdapters = () => createDefaultRegistry().list().filter((a) => a.id !== 'entsoe');
 const times = (s: { points: { t: number }[] }): string[] => s.points.map((p) => new Date(p.t).toISOString());
 const values = (s: { points: { v: number | null }[] }): (number | null)[] => s.points.map((p) => p.v);
 
 // ---------------------------------------------------------------------------------------------------------------
 
 describe('national adapters', () => {
-  it('registers five adapters, each with a client-side rate limit', () => {
-    const ids = nationalAdapters().map((a) => a.id).sort();
-    expect(ids).toEqual(['energinet', 'energy-charts', 'fingrid', 'neso', 'odre']);
-    for (const id of ids) expect(NATIONAL_RATE_LIMITS[id]).toBeDefined();
+  it('registers five adapters, each with a client-side rate limit in its descriptor', () => {
+    const adapters = nationalAdapters();
+    expect(adapters.map((a) => a.id)).toEqual(['energinet', 'energy-charts', 'fingrid', 'neso', 'odre']);
+    for (const a of adapters) {
+      expect(a.descriptor.id).toBe(a.id);
+      expect(a.descriptor.rateLimit.requests, a.id).toBeGreaterThan(0);
+    }
   });
 
   it('declares only areas that exist: zones of the registry, or synchronous areas for frequency', () => {
@@ -539,11 +542,15 @@ describe('NesoAdapter', () => {
     expect(none.calls).toHaveLength(0);
   });
 
-  it('turns success: false into ParseError and passes 429 through', async () => {
+  it('turns success: false into HttpError and passes 429 through', async () => {
     const failed = neso(() => json({ success: false, error: { message: 'Not authorized to call function' } }));
-    await expect(new NesoAdapter().fetch(q('load.actual', 'GB', '2025-03-30T00:00:00Z', '2025-03-30T01:30:00Z'), failed.ctx)).rejects.toThrow(
-      /Not authorized/,
-    );
+    const err = await new NesoAdapter()
+      .fetch(q('load.actual', 'GB', '2025-03-30T00:00:00Z', '2025-03-30T01:30:00Z'), failed.ctx)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect(err).not.toBeInstanceOf(RateLimitError);
+    expect((err as HttpError).message).toMatch(/Not authorized/);
+    expect((err as HttpError).status).toBe(200);
     const limited = setup(() => json({}, 429, { 'retry-after': '3600' }));
     await expect(new NesoAdapter().fetch(q('load.actual', 'GB', '2025-03-30T00:00:00Z', '2025-03-30T01:30:00Z'), limited.ctx)).rejects.toThrow(
       RateLimitError,

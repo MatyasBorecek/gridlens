@@ -63,7 +63,14 @@ export interface HttpResponse {
   url: string;
   body: Uint8Array;
   text(): string;
-  json<T = unknown>(): T;
+}
+
+/**
+ * What adapters need from HTTP: one request, with rate limiting, retries, timeouts and secret masking left to the
+ * implementation. `HttpClient` is the implementation; tests may supply their own.
+ */
+export interface Http {
+  request(req: HttpRequest): Promise<HttpResponse>;
 }
 
 const ERROR_SNIPPET_CHARS = 300;
@@ -135,7 +142,7 @@ class TimeoutSignal {
  * masking. Every error it throws is an `HttpError` (or `RateLimitError`) with a masked URL, except that a caller's
  * own abort rejects with the signal's reason.
  */
-export class HttpClient {
+export class HttpClient implements Http {
   private readonly fetchFn: FetchLike;
   private readonly now: () => number;
   private readonly sleep: Sleep;
@@ -160,7 +167,13 @@ export class HttpClient {
     this.userAgent = options.userAgent ?? 'gridlens';
   }
 
-  /** The token bucket of a source, or `undefined` when the source has no rate limit. */
+  /** The rate limit applied to a source, or `undefined` when its requests are not throttled. */
+  rateLimit(source: string): RateLimit | undefined {
+    const limit = this.rateLimits[source];
+    return limit === undefined ? undefined : { ...limit };
+  }
+
+  /** The token bucket of a source, or `undefined` when the source has no rate limit. Internal; used by tests. */
   bucket(source: string): TokenBucket | undefined {
     let bucket = this.buckets.get(source);
     if (bucket === undefined) {
@@ -288,6 +301,5 @@ function makeResponse(status: number, headers: Headers, url: string, body: Uint8
     url,
     body,
     text: () => new TextDecoder().decode(body),
-    json: <T>() => JSON.parse(new TextDecoder().decode(body)) as T,
   };
 }

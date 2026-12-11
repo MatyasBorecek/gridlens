@@ -1,7 +1,8 @@
+import { ConfigError } from '../../core/errors.js';
+import { isPsrType, type MetricId } from '../../core/metrics.js';
 import { getZone } from '../../core/zones.js';
-import type { MetricId } from '../../core/metrics.js';
-import type { OutageAssetKind, OutageKind, OutageStatus } from '../../core/outage.js';
-import type { SeriesQuery } from '../types.js';
+import type { OutageKind, OutageStatus } from '../../core/outage.js';
+import type { OutageQuery, SeriesQuery } from '../types.js';
 
 /**
  * Request parameters of the ENTSO-E Transparency Platform RESTful API (design §6, docs/sources.md §1 and §2).
@@ -9,12 +10,6 @@ import type { SeriesQuery } from '../types.js';
  */
 
 export const ENTSOE_DEFAULT_URL = 'https://web-api.tp.entsoe.eu/api';
-
-/**
- * Client-side rate limit for the HttpClient (`rateLimits.entsoe`). The platform allows 400 requests per minute per
- * token; gridlens stays well below that.
- */
-export const ENTSOE_RATE_LIMIT = Object.freeze({ requests: 300, intervalMs: 60_000 });
 
 /** Most TimeSeries a response for the base metrics holds before `offset` paging is needed. */
 export const ENTSOE_PAGE_SIZE = 100;
@@ -43,7 +38,6 @@ export function isEntsoeMetric(metric: MetricId): metric is EntsoeMetric {
   return (ENTSOE_METRICS as readonly string[]).includes(metric);
 }
 
-const PSR_TYPE = /^B(0[1-9]|1\d|2[0-5])$/;
 const WIND_SOLAR = new Set(['B16', 'B18', 'B19']);
 
 /** `yyyyMMddHHmm` in UTC. Instants are floored to the minute. */
@@ -52,31 +46,31 @@ export function formatEntsoePeriod(t: number): string {
   return iso.slice(0, 4) + iso.slice(5, 7) + iso.slice(8, 10) + iso.slice(11, 13) + iso.slice(14, 16);
 }
 
-/** EIC of a zone code; throws `RangeError` for an unknown zone. */
+/** EIC of a zone code; throws `ConfigError` for an unknown zone. */
 export function zoneEic(code: string): string {
   const zone = getZone(code);
-  if (zone === undefined) throw new RangeError(`Unknown zone "${code}"`);
+  if (zone === undefined) throw new ConfigError(`Unknown zone "${code}"`);
   return zone.eic;
 }
 
 export type Params = Record<string, string>;
 
-/** Query parameters of one metric request, without period, offset and token. Throws `RangeError` for bad input. */
+/** Query parameters of one metric request, without period, offset and token. Throws `ConfigError` for bad input. */
 export function metricParams(query: SeriesQuery & { metric: EntsoeMetric }): Params {
   const area = zoneEic(query.area);
   const to = (): string => {
-    if (query.areaTo === undefined || query.areaTo === '') throw new RangeError(`${query.metric} needs areaTo`);
+    if (query.areaTo === undefined || query.areaTo === '') throw new ConfigError(`${query.metric} needs areaTo`);
     return zoneEic(query.areaTo);
   };
-  if (query.psrType !== undefined && !PSR_TYPE.test(query.psrType)) {
-    throw new RangeError(`Invalid psrType "${query.psrType}", expected B01..B25`);
+  if (query.psrType !== undefined && !isPsrType(query.psrType)) {
+    throw new ConfigError(`Invalid psrType "${query.psrType}", expected B01..B25`);
   }
   const psr: Params = query.psrType === undefined ? {} : { psrType: query.psrType };
   const noPsr = (): void => {
-    if (query.psrType !== undefined) throw new RangeError(`${query.metric} has no psrType`);
+    if (query.psrType !== undefined) throw new ConfigError(`${query.metric} has no psrType`);
   };
   const noAreaTo = (): void => {
-    if (query.areaTo !== undefined) throw new RangeError(`${query.metric} has no areaTo`);
+    if (query.areaTo !== undefined) throw new ConfigError(`${query.metric} has no areaTo`);
   };
 
   switch (query.metric) {
@@ -98,7 +92,7 @@ export function metricParams(query: SeriesQuery & { metric: EntsoeMetric }): Par
     case 'generation.forecastWindSolar':
       noAreaTo();
       if (query.psrType !== undefined && !WIND_SOLAR.has(query.psrType)) {
-        throw new RangeError(`generation.forecastWindSolar takes psrType B16, B18 or B19, got ${query.psrType}`);
+        throw new ConfigError(`generation.forecastWindSolar takes psrType B16, B18 or B19, got ${query.psrType}`);
       }
       return { documentType: 'A69', processType: 'A01', in_Domain: area, ...psr };
     case 'capacity.installed':
@@ -129,37 +123,33 @@ export function metricParams(query: SeriesQuery & { metric: EntsoeMetric }): Par
   }
 }
 
-/** A request for outage documents (design §4.3, docs/sources.md §2). */
-export interface OutageQuery {
-  assetKind: OutageAssetKind;
-  /** Bidding zone; for transmission the `from` side of the border. */
-  area: string;
-  /** Only and always for transmission: the `to` side of the border. */
-  areaTo?: string;
-  /** UTC epoch ms, half-open. */
-  start: number;
-  end: number;
-  /** Only planned or only forced outages; both when not set. */
-  kind?: OutageKind;
-  /** Only documents with this status. Without it the platform returns active and cancelled ones. */
-  status?: OutageStatus;
-  /** Only one generation or production unit (its EIC). */
-  assetId?: string;
-}
-
 const KIND_CODE: Record<OutageKind, string> = { planned: 'A53', forced: 'A54' };
 const STATUS_CODE: Record<OutageStatus, string> = { active: 'A05', cancelled: 'A09', withdrawn: 'A13' };
 
-/** Query parameters of an outage request, without period, offset and token. Throws `RangeError` for bad input. */
+/** Query parameters of an outage request, without period, offset and token. Throws `ConfigError` for bad input. */
 export function outageParams(query: OutageQuery): Params {
+  // The query may come from plain JavaScript; check the enumerations before anything is sent.
+  if (!['generation', 'production', 'transmission'].includes(query.assetKind)) {
+    throw new ConfigError(`Unknown outage asset kind '${String(query.assetKind)}'`);
+  }
+  if (query.kind !== undefined && !Object.hasOwn(KIND_CODE, query.kind)) {
+    throw new ConfigError(`Unknown outage kind '${String(query.kind)}' (use: ${Object.keys(KIND_CODE).join(', ')})`);
+  }
+  if (query.status !== undefined && !Object.hasOwn(STATUS_CODE, query.status)) {
+    throw new ConfigError(
+      `Unknown outage status '${String(query.status)}' (use: ${Object.keys(STATUS_CODE).join(', ')})`,
+    );
+  }
   const area = zoneEic(query.area);
   const params: Params = {};
   if (query.assetKind === 'transmission') {
-    if (query.areaTo === undefined || query.areaTo === '') throw new RangeError('A transmission outage query needs areaTo');
-    if (query.assetId !== undefined) throw new RangeError('assetId is only for generation and production units');
+    if (query.areaTo === undefined || query.areaTo === '') {
+      throw new ConfigError('A transmission outage query needs areaTo');
+    }
+    if (query.assetId !== undefined) throw new ConfigError('assetId is only for generation and production units');
     Object.assign(params, { documentType: 'A78', in_Domain: zoneEic(query.areaTo), out_Domain: area });
   } else {
-    if (query.areaTo !== undefined) throw new RangeError(`A ${query.assetKind} outage query has no areaTo`);
+    if (query.areaTo !== undefined) throw new ConfigError(`A ${query.assetKind} outage query has no areaTo`);
     Object.assign(params, { documentType: query.assetKind === 'generation' ? 'A80' : 'A77', biddingZone_Domain: area });
     if (query.assetId !== undefined) params.registeredResource = query.assetId;
   }

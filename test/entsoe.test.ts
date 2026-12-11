@@ -22,6 +22,7 @@ import {
   type SeriesQuery,
 } from '../src/sources/index.js';
 import { metricParams, outageParams } from '../src/sources/entsoe/params.js';
+import type { OutageQuery } from '../src/sources/types.js';
 import { applyPriceResolutionRule, convertTimeSeries } from '../src/sources/entsoe/timeseries.js';
 import { children, expandPeriod, parseXml } from '../src/sources/entsoe/xml.js';
 import { isZip, readZip } from '../src/sources/entsoe/zip.js';
@@ -122,7 +123,7 @@ describe('ENTSO-E adapter: metrics', () => {
     expect(url.searchParams.get('periodStart')).toBe('202509292200');
     expect(url.searchParams.get('periodEnd')).toBe('202510022200');
     expect(url.searchParams.get('securityToken')).toBe(TOKEN);
-    expect(series.map((s) => s.resolution)).toEqual(['PT15M', 'PT60M']);
+    expect(series.map((s) => s.resolution)).toEqual(['PT60M', 'PT15M']);
 
     const hourly = find(series, { resolution: 'PT60M' })!;
     expect(hourly.area).toBe('DE-LU');
@@ -469,12 +470,27 @@ describe('ENTSO-E adapter: errors', () => {
     },
   );
 
-  it('rejects metrics, zones and parameters it cannot serve', async () => {
+  it('rejects metrics, zones and parameters it cannot serve with ConfigError', async () => {
     const { adapter, ctx } = setup([]);
-    await expect(adapter.fetch({ ...flow, metric: 'frequency' }, ctx)).rejects.toThrow(RangeError);
-    await expect(adapter.fetch({ ...flow, area: 'XX' }, ctx)).rejects.toThrow(RangeError);
+    await expect(adapter.fetch({ ...flow, metric: 'frequency' }, ctx)).rejects.toThrow(ConfigError);
+    await expect(adapter.fetch({ ...flow, area: 'XX' }, ctx)).rejects.toThrow(ConfigError);
+    await expect(adapter.fetch({ ...flow, areaTo: 'XX' }, ctx)).rejects.toThrow(ConfigError);
+    await expect(adapter.fetch({ ...flow, psrType: 'B14' }, ctx)).rejects.toThrow(ConfigError);
     await expect(adapter.fetch({ ...flow, areaTo: undefined } as SeriesQuery, ctx)).rejects.toThrow(/areaTo/);
-    await expect(adapter.fetch({ ...flow, start: flow.end }, ctx)).rejects.toThrow(RangeError);
+    await expect(adapter.fetch({ ...flow, start: flow.end }, ctx)).rejects.toThrow(ConfigError);
+  });
+
+  it('validates the query before it looks for the token', async () => {
+    const { adapter, ctx, urls } = setup([], {});
+    const err = await adapter.fetch({ ...flow, area: 'XX' }, ctx).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ConfigError);
+    expect((err as Error).message).not.toContain('ENTSOE_API_TOKEN');
+    const outage = await adapter
+      .fetchOutages({ assetKind: 'transmission', area: 'CZ', start: flow.start, end: flow.end }, ctx)
+      .catch((e: unknown) => e);
+    expect(outage).toBeInstanceOf(ConfigError);
+    expect((outage as Error).message).toMatch(/areaTo/);
+    expect(urls).toHaveLength(0);
   });
 
   it('rejects a body that is not XML with ParseError', async () => {
@@ -504,13 +520,14 @@ describe('ENTSO-E request parameters', () => {
   });
 
   it('validates psrType and areaTo', () => {
-    expect(() => metricParams({ ...base, metric: 'generation.actual', area: 'CZ', psrType: 'B99' })).toThrow(RangeError);
+    const badPsr = { ...base, metric: 'generation.actual', area: 'CZ', psrType: 'B99' } as const;
+    expect(() => metricParams(badPsr)).toThrow(ConfigError);
     expect(() => metricParams({ ...base, metric: 'generation.forecastWindSolar', area: 'CZ', psrType: 'B14' })).toThrow(
-      RangeError,
+      ConfigError,
     );
-    expect(() => metricParams({ ...base, metric: 'price.dayAhead', area: 'CZ', areaTo: 'AT' })).toThrow(RangeError);
+    expect(() => metricParams({ ...base, metric: 'price.dayAhead', area: 'CZ', areaTo: 'AT' })).toThrow(ConfigError);
     expect(() => metricParams({ ...base, metric: 'flow.physical', area: 'CZ', psrType: 'B14', areaTo: 'AT' })).toThrow(
-      RangeError,
+      ConfigError,
     );
   });
 
@@ -524,8 +541,15 @@ describe('ENTSO-E request parameters', () => {
     expect(
       outageParams({ ...base, assetKind: 'production', area: 'CZ', assetId: '27W-X', status: 'cancelled' }),
     ).toEqual({ documentType: 'A77', biddingZone_Domain: '10YCZ-CEPS-----N', registeredResource: '27W-X', docStatus: 'A09' });
-    expect(() => outageParams({ ...base, assetKind: 'transmission', area: 'CZ' })).toThrow(RangeError);
-    expect(() => outageParams({ ...base, assetKind: 'generation', area: 'CZ', areaTo: 'AT' })).toThrow(RangeError);
+    expect(() => outageParams({ ...base, assetKind: 'transmission', area: 'CZ' })).toThrow(ConfigError);
+    expect(() => outageParams({ ...base, assetKind: 'generation', area: 'CZ', areaTo: 'AT' })).toThrow(ConfigError);
+  });
+
+  it('rejects unknown outage enumerations from untyped callers', () => {
+    const q = { ...base, assetKind: 'generation', area: 'CZ' } as const;
+    expect(() => outageParams({ ...q, assetKind: 'pipeline' } as unknown as OutageQuery)).toThrow(ConfigError);
+    expect(() => outageParams({ ...q, kind: 'foo' } as unknown as OutageQuery)).toThrow(/Unknown outage kind/);
+    expect(() => outageParams({ ...q, status: 'toString' } as unknown as OutageQuery)).toThrow(/Unknown outage status/);
   });
 
   it('formats periods in UTC to the minute', () => {

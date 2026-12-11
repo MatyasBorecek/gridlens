@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EXIT_OK, EXIT_RUNTIME, EXIT_USAGE, run, type CliDeps } from '../src/cli/main.js';
 import { AdapterRegistry } from '../src/sources/registry.js';
+import { fakeDescriptor } from './helpers/fake-adapter.js';
 
 async function cli(argv: string[], deps: CliDeps = {}) {
   let out = '';
@@ -88,11 +89,12 @@ describe('cli: zones', () => {
 });
 
 describe('cli: sources', () => {
-  it('lists every source as a table', async () => {
+  it('lists every registered source as a table', async () => {
     const r = await cli(['sources']);
     expect(r.code).toBe(EXIT_OK);
-    expect(r.out).toMatch(/^ID\s+IMPLEMENTED\s+KEY\s+NAME$/m);
+    expect(r.out).toMatch(/^ID\s+KEY\s+LICENCE\s+NAME$/m);
     expect(r.out).toContain('ENTSOE_API_TOKEN (not set)');
+    expect(r.out).toMatch(/^fingrid\s+FINGRID_API_KEY \(not set\)\s+CC-BY-4.0/m);
   });
 
   it('treats a whitespace-only key as not set', async () => {
@@ -101,23 +103,44 @@ describe('cli: sources', () => {
     expect(entsoe?.keyConfigured).toBe(false);
   });
 
-  it('reports whether a key is set but never its value', async () => {
-    const registry = new AdapterRegistry().register({ id: 'entsoe', capabilities: () => [], fetch: async () => [] });
+  it('lists the descriptors of the given registry and reports whether a key is set, never its value', async () => {
+    const descriptor = fakeDescriptor('entsoe', { keyEnv: 'ENTSOE_API_TOKEN' });
+    const registry = new AdapterRegistry().register({
+      id: 'entsoe',
+      descriptor,
+      capabilities: () => [],
+      fetch: async () => [],
+    });
     const secret = 'super-secret-token-123';
     const r = await cli(['sources', '--json'], { registry, env: { ENTSOE_API_TOKEN: secret } });
     expect(r.code).toBe(EXIT_OK);
     expect(r.out).not.toContain(secret);
-    const sources = JSON.parse(r.out) as { id: string; implemented: boolean; keyConfigured?: boolean }[];
-    expect(sources.find((s) => s.id === 'entsoe')).toMatchObject({ implemented: true, keyConfigured: true });
-    expect(sources.find((s) => s.id === 'fingrid')).toMatchObject({ implemented: false, keyConfigured: false });
-    expect(sources.find((s) => s.id === 'neso')).not.toHaveProperty('keyConfigured');
+    expect(JSON.parse(r.out)).toEqual([
+      {
+        id: 'entsoe',
+        name: 'Fake entsoe',
+        homepage: 'https://example.org/',
+        licence: 'CC-BY-4.0',
+        redistributable: true,
+        rateLimit: { requests: 1000, intervalMs: 1000 },
+        keyEnv: 'ENTSOE_API_TOKEN',
+        keyConfigured: true,
+      },
+    ]);
     const table = await cli(['sources'], { registry, env: { ENTSOE_API_TOKEN: secret } });
     expect(table.out).toContain('ENTSOE_API_TOKEN (set)');
     expect(table.out).not.toContain(secret);
   });
 
+  it('leaves out the key fields for a source without a key', async () => {
+    const r = await cli(['sources', '--json']);
+    const neso = (JSON.parse(r.out) as { id: string }[]).find((s) => s.id === 'neso');
+    expect(neso).not.toHaveProperty('keyEnv');
+    expect(neso).not.toHaveProperty('keyConfigured');
+  });
+
   it('exits 1 on a runtime error', async () => {
-    const registry = { has: () => { throw new Error('boom'); } } as unknown as AdapterRegistry;
+    const registry = { descriptors: () => { throw new Error('boom'); } } as unknown as AdapterRegistry;
     const r = await cli(['sources'], { registry });
     expect(r).toEqual({ code: EXIT_RUNTIME, out: '', err: 'gridlens: boom\n' });
   });

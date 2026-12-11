@@ -1,25 +1,22 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ConfigError, LicenceError } from '../core/errors.js';
-import { assertRedistributable, type Licence } from '../core/licence.js';
+import { ConfigError, GridlensError, LicenceError } from '../core/errors.js';
+import { isRedistributable } from '../core/licence.js';
 import { toIso } from '../core/time.js';
-import { KEY_COLUMNS } from './schema.js';
-import { isoSql, type CoverageRow, type Store } from './store.js';
+import {
+  EXPORT_FORMAT_ID,
+  EXPORT_FORMAT_VERSION,
+  MANIFEST_FILE,
+  SERIES_DIR,
+  type ExportFormat,
+  type Manifest,
+  type ManifestLicence,
+  type ManifestSeries,
+  type SeriesFile,
+} from './export-format.js';
+import type { CoverageRow, PointsFileFormat, Store, StoreReader } from './store.js';
 
-export const EXPORT_FORMATS = ['parquet', 'csv', 'json'] as const;
-export type ExportFormat = (typeof EXPORT_FORMATS)[number];
-
-export function isExportFormat(value: unknown): value is ExportFormat {
-  return typeof value === 'string' && (EXPORT_FORMATS as readonly string[]).includes(value);
-}
-
-/** Identifies the JSON export (design §7); `version` changes on any incompatible change. */
-export const EXPORT_FORMAT_ID = 'gridlens-export';
-export const EXPORT_FORMAT_VERSION = 1;
-
-export const MANIFEST_FILE = 'manifest.json';
-export const SERIES_DIR = 'series';
-const DATA_FILES: Record<'parquet' | 'csv', string> = { parquet: 'points.parquet', csv: 'points.csv' };
+const DATA_FILES: Record<PointsFileFormat, string> = { parquet: 'points.parquet', csv: 'points.csv' };
 
 export interface ExportOptions {
   format: ExportFormat;
@@ -33,49 +30,6 @@ export interface ExportOptions {
   now?: () => number;
 }
 
-/** Licence entry of the manifest: one per distinct licence, with the sources that use it. */
-export interface ManifestLicence extends Licence {
-  sources: string[];
-}
-
-/** One series in the manifest. Times are ISO 8601 UTC period starts. */
-export interface ManifestSeries {
-  /** Path of the series file relative to the export directory (JSON format only). */
-  file?: string;
-  key: string;
-  source: string;
-  metric: string;
-  area: string;
-  areaTo?: string;
-  psrType?: string;
-  resolution: string;
-  unit: string;
-  licence: Licence;
-  first: string;
-  last: string;
-  /** Number of stored points, `null` values included. */
-  count: number;
-  nulls: number;
-}
-
-export interface Manifest {
-  format: typeof EXPORT_FORMAT_ID;
-  version: typeof EXPORT_FORMAT_VERSION;
-  generatedAt: string;
-  public: boolean;
-  dataFormat: ExportFormat;
-  /** The single data file for Parquet and CSV; absent for JSON, where every series has its own `file`. */
-  data?: string;
-  licences: ManifestLicence[];
-  series: ManifestSeries[];
-}
-
-/** A series file of the JSON export: the manifest entry (without `file`) plus the points. */
-export interface SeriesFile extends Omit<ManifestSeries, 'file'> {
-  /** `[period start as ISO 8601 UTC, value or null]`, sorted by time. */
-  points: [string, number | null][];
-}
-
 export interface ExportResult {
   outDir: string;
   manifest: Manifest;
@@ -84,24 +38,25 @@ export interface ExportResult {
   files: string[];
 }
 
+/** The store side an export needs: reading series, and writing the points file for Parquet and CSV. */
+export type ExportSource = StoreReader & Pick<Store, 'copyPoints'>;
+
 /**
  * Exports the store (design §7). Always writes `manifest.json`; Parquet and CSV put every point into one file
- * (`points.parquet`, `points.csv`), JSON writes one file per series under `series/`.
+ * (`points.parquet`, `points.csv`), JSON writes one file per series under `series/`. A public export decides which
+ * series go in once, with the licence gate `isRedistributable`, and every output uses that one list.
  */
-export async function exportStore(store: Store, options: ExportOptions): Promise<ExportResult> {
+export async function exportStore(store: ExportSource, options: ExportOptions): Promise<ExportResult> {
   const isPublic = options.public ?? false;
   const coverage = await store.coverage();
-  const included = isPublic ? coverage.filter((c) => c.licence.redistributable) : coverage;
+  const included = isPublic ? coverage.filter((c) => isRedistributable([c.licence])) : coverage;
   const excluded = isPublic
-    ? coverage.filter((c) => !c.licence.redistributable).map((c) => ({ key: c.key, licence: c.licence.id }))
+    ? coverage.filter((c) => !isRedistributable([c.licence])).map((c) => ({ key: c.key, licence: c.licence.id }))
     : [];
-  if (isPublic) {
-    if (coverage.length > 0 && included.length === 0) {
-      throw new LicenceError(
-        `Nothing to export publicly: none of the ${coverage.length} stored series is redistributable.`,
-      );
-    }
-    for (const c of included) assertRedistributable(c.licence, c.key);
+  if (isPublic && coverage.length > 0 && included.length === 0) {
+    throw new LicenceError(
+      `Nothing to export publicly: none of the ${coverage.length} stored series is redistributable.`,
+    );
   }
 
   const outDir = resolve(options.outDir);
@@ -129,6 +84,9 @@ export async function exportStore(store: Store, options: ExportOptions): Promise
       const entry = entries[i] as ManifestSeries;
       const file = `${SERIES_DIR}/${uniqueName(fileStem(c), used)}.json`;
       const series = await store.readSeries(c);
+      if (series === undefined) {
+        throw new GridlensError(`Series ${c.key} disappeared from the store during the export.`, 'STORE_CHANGED');
+      }
       const body: SeriesFile = { ...entry, points: series.points.map((p): [string, number | null] => [toIso(p.t), p.v]) };
       writeFileSync(join(outDir, file), JSON.stringify(body));
       entry.file = file;
@@ -136,7 +94,7 @@ export async function exportStore(store: Store, options: ExportOptions): Promise
     }
   } else {
     data = DATA_FILES[options.format];
-    await copyPoints(store, join(outDir, data), options.format, isPublic);
+    await store.copyPoints(join(outDir, data), options.format, isPublic ? included : undefined);
     files.push(data);
   }
 
@@ -153,22 +111,6 @@ export async function exportStore(store: Store, options: ExportOptions): Promise
   writeFileSync(join(outDir, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
   files.unshift(MANIFEST_FILE);
   return { outDir, manifest, excluded, files };
-}
-
-async function copyPoints(store: Store, path: string, format: 'parquet' | 'csv', isPublic: boolean): Promise<void> {
-  const keys = KEY_COLUMNS.join(', ');
-  const filter = isPublic ? `SEMI JOIN (SELECT ${keys} FROM coverage WHERE redistributable) c USING (${keys})` : '';
-  // Parquet keeps real timestamps; CSV gets ISO 8601 UTC text, which every tool reads the same way.
-  const ts = format === 'csv' ? `${isoSql('ts')} AS ts` : 'ts';
-  const fetched = format === 'csv' ? `${isoSql('fetched_at')} AS fetched_at` : 'fetched_at';
-  // The store keeps '' for "no counterpart area / production type"; exports say NULL, like the JSON format.
-  const columns = KEY_COLUMNS.map((c) => (c === 'area_to' || c === 'psr_type' ? `NULLIF(points.${c}, '') AS ${c}` : `points.${c}`));
-  const select = `
-    SELECT ${columns.join(', ')}, unit, ${ts}, value, licence, licence_attribution, licence_url, redistributable, ${fetched}
-    FROM points ${filter}
-    ORDER BY ${keys}, points.ts`;
-  const options = format === 'csv' ? `(FORMAT csv, HEADER true)` : `(FORMAT parquet)`;
-  await store.run(`COPY (${select}) TO '${path.replaceAll("'", "''")}' ${options}`);
 }
 
 function manifestEntry(c: CoverageRow): ManifestSeries {

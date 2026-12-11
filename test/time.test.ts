@@ -8,16 +8,14 @@ import {
   formatInTimeZone,
   isValidTimeZone,
   localDate,
-  localToUtc,
   parseInstant,
   parseIsoDate,
   periodsInDeliveryDay,
   startOfCalendarPeriod,
   toIso,
-  tzOffsetMs,
   zonedMidnightUtc,
-  zonedParts,
 } from '../src/core/index.js';
+import { localToUtc, tzOffsetMs, zonedParts } from '../src/core/time.js';
 
 const H = 3_600_000;
 const iso = (s: string): number => Date.parse(s);

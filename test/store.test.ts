@@ -1,9 +1,10 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ConfigError, ParseError } from '../src/core/errors.js';
 import type { Series } from '../src/core/series.js';
-import { MEMORY_STORE, Store } from '../src/store/store.js';
+import { MIGRATIONS, SCHEMA_VERSION } from '../src/store/schema.js';
+import { MEMORY_STORE, Store, type StoreReader } from '../src/store/store.js';
 import { CLOSED_LICENCE, HOUR, OPEN_LICENCE, QUARTER, tempDir } from './helpers/fake-adapter.js';
 
 const T0 = Date.UTC(2025, 0, 1);
@@ -64,7 +65,7 @@ describe('store: upsert and coverage', () => {
     expect(r).toEqual({ series: 1, inserted: 12, updated: 12 });
     const rows = (await store.query(`SELECT count(*) AS n, max(value) AS mx FROM points`)).rows;
     expect(rows).toEqual([{ n: 36, mx: 123 }]);
-    const s = await store.readSeries((await store.coverage())[0]!);
+    const s = (await store.readSeries((await store.coverage())[0]!))!;
     expect(s.points[11]).toEqual({ t: T0 + 11 * HOUR, v: 11 });
     expect(s.points[12]).toEqual({ t: T0 + 12 * HOUR, v: 100 });
   });
@@ -78,7 +79,7 @@ describe('store: upsert and coverage', () => {
   it('stores null values as gaps reported by the source', async () => {
     await store.upsert([hourly(T0, 4, (i) => (i === 2 ? null : i))]);
     expect((await store.coverage())[0]).toMatchObject({ points: 4, nulls: 1 });
-    const s = await store.readSeries((await store.coverage())[0]!);
+    const s = (await store.readSeries((await store.coverage())[0]!))!;
     expect(s.points[2]).toEqual({ t: T0 + 2 * HOUR, v: null });
   });
 
@@ -229,6 +230,44 @@ describe('store: covered and missing intervals', () => {
   });
 });
 
+describe('store: reading series (StoreReader)', () => {
+  let store: Store;
+  let reader: StoreReader;
+  beforeEach(async () => {
+    store = await Store.open(MEMORY_STORE);
+    reader = store;
+    await store.upsert([
+      hourly(T0, 6),
+      hourly(T0, 2, (i) => i + 100, { psrType: 'B16', metric: 'generation.actual', unit: 'MW' }),
+    ]);
+  });
+  afterEach(() => store.close());
+
+  it('reads a series by its exact key, optionally within a range', async () => {
+    const key = { ...CZ, resolution: 'PT60M' } as const;
+    const all = await reader.readSeries(key);
+    expect(all).toMatchObject({ ...key, unit: 'EUR/MWh', licence: OPEN_LICENCE });
+    expect(all?.points).toHaveLength(6);
+    expect(all).not.toHaveProperty('psrType');
+    const part = await reader.readSeries(key, { start: T0 + HOUR, end: T0 + 3 * HOUR });
+    expect(part?.points.map((p) => p.t)).toEqual([T0 + HOUR, T0 + 2 * HOUR]);
+    expect((await reader.readSeries(key, { start: T0 + DAY, end: T0 + 2 * DAY }))?.points).toEqual([]);
+  });
+
+  it('matches psrType exactly and returns undefined for a series that is not stored', async () => {
+    const gen = { source: 'entsoe', metric: 'generation.actual', area: 'CZ', resolution: 'PT60M' } as const;
+    expect(await reader.readSeries(gen)).toBeUndefined();
+    expect((await reader.readSeries({ ...gen, psrType: 'B16' }))?.points.map((p) => p.v)).toEqual([100, 101]);
+    expect(await reader.readSeries({ ...CZ, resolution: 'PT15M' })).toBeUndefined();
+  });
+
+  it('rejects a reversed range', async () => {
+    await expect(reader.readSeries({ ...CZ, resolution: 'PT60M' }, { start: T0 + 1, end: T0 })).rejects.toBeInstanceOf(
+      RangeError,
+    );
+  });
+});
+
 describe('store: files', () => {
   let tmp: ReturnType<typeof tempDir>;
   beforeEach(() => {
@@ -249,6 +288,86 @@ describe('store: files', () => {
     await expect(b.query('DELETE FROM points')).rejects.toThrow(/read-only/i);
     b.close();
     await expect(b.coverage()).rejects.toThrow(/closed/);
+  });
+
+  it('records the schema version and opens a store of the current schema both ways', async () => {
+    expect(MIGRATIONS).toHaveLength(SCHEMA_VERSION);
+    const path = join(tmp.dir, 'g.duckdb');
+    const a = await Store.open(path);
+    await a.upsert([hourly(T0, 3)]);
+    expect((await a.query(`SELECT value FROM store_meta WHERE key = 'schema_version'`)).rows).toEqual([
+      { value: String(SCHEMA_VERSION) },
+    ]);
+    a.close();
+    const b = await Store.open(path);
+    expect((await b.coverage())[0]?.points).toBe(3);
+    b.close();
+    const c = await Store.open(path, { readOnly: true });
+    expect((await c.coverage())[0]?.points).toBe(3);
+    c.close();
+  });
+
+  it('migrates an older store when writable and refuses it read-only', async () => {
+    const path = join(tmp.dir, 'old.duckdb');
+    const a = await Store.open(path);
+    await a.upsert([hourly(T0, 2)]);
+    await a.query(`UPDATE store_meta SET value = '0' WHERE key = 'schema_version'`);
+    a.close();
+    await expect(Store.open(path, { readOnly: true })).rejects.toThrow(/schema version 0.*needs 1/);
+    const b = await Store.open(path);
+    expect((await b.query(`SELECT value FROM store_meta`)).rows).toEqual([{ value: String(SCHEMA_VERSION) }]);
+    expect((await b.coverage())[0]?.points).toBe(2);
+    b.close();
+    const c = await Store.open(path, { readOnly: true });
+    c.close();
+  });
+
+  it('refuses a store from a newer gridlens, writable or not', async () => {
+    const path = join(tmp.dir, 'new.duckdb');
+    const a = await Store.open(path);
+    await a.query(`UPDATE store_meta SET value = '${SCHEMA_VERSION + 1}' WHERE key = 'schema_version'`);
+    a.close();
+    await expect(Store.open(path)).rejects.toBeInstanceOf(ConfigError);
+    await expect(Store.open(path, { readOnly: true })).rejects.toThrow(/newer than this gridlens/);
+  });
+
+  it('refuses read-only a file without a schema version and migrates it writable', async () => {
+    const path = join(tmp.dir, 'bare.duckdb');
+    const a = await Store.open(path);
+    await a.query('DROP VIEW coverage');
+    await a.query('DROP TABLE points');
+    await a.query('DROP TABLE store_meta');
+    a.close();
+    await expect(Store.open(path, { readOnly: true })).rejects.toThrow(/no schema version/);
+    const b = await Store.open(path);
+    expect((await b.query(`SELECT value FROM store_meta`)).rows).toEqual([{ value: String(SCHEMA_VERSION) }]);
+    b.close();
+  });
+
+  it('refuses to migrate a database that has tables but no schema version', async () => {
+    const path = join(tmp.dir, 'foreign.duckdb');
+    const a = await Store.open(path);
+    await a.query('DROP TABLE store_meta');
+    await a.query('CREATE TABLE notes (x INTEGER)');
+    a.close();
+    await expect(Store.open(path)).rejects.toThrow(/not a gridlens store/);
+  });
+
+  it('writes the points of chosen series to Parquet and CSV', async () => {
+    const store = await Store.open(MEMORY_STORE);
+    await store.upsert([hourly(T0, 2), hourly(T0, 3, (i) => i, { area: 'SK' })]);
+    const csv = join(tmp.dir, "it's.csv");
+    await store.copyPoints(csv, 'csv', [{ ...CZ, resolution: 'PT60M' }]);
+    const lines = readFileSync(csv, 'utf8').trimEnd().split(/\r?\n/);
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toMatch(/^entsoe,price\.dayAhead,CZ,,,PT60M,EUR\/MWh,2025-01-01T00:00:00\.000Z,0\.0,/);
+    await store.copyPoints(csv, 'csv', []);
+    expect(readFileSync(csv, 'utf8').trimEnd().split(/\r?\n/)).toHaveLength(1);
+    const parquet = join(tmp.dir, 'all.parquet');
+    await store.copyPoints(parquet, 'parquet');
+    const n = await store.query(`SELECT count(*) AS n FROM read_parquet('${parquet.replaceAll("'", "''")}')`);
+    expect(n.rows).toEqual([{ n: 5 }]);
+    store.close();
   });
 
   it('fails with ConfigError when a read-only store does not exist', async () => {

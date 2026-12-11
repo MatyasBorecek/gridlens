@@ -14,13 +14,16 @@ import {
 import { assertValidSeries, seriesKey, type Series, type SourceId } from '../core/series.js';
 import { DELIVERY_TIME_ZONE, addResolution, startOfCalendarPeriod, type Interval } from '../core/time.js';
 import { getZone } from '../core/zones.js';
-import { CREATE_COVERAGE, CREATE_META, CREATE_POINTS, CREATE_STAGING, SCHEMA_VERSION } from './schema.js';
+import { CREATE_STAGING, KEY_COLUMNS, MIGRATIONS, SCHEMA_VERSION } from './schema.js';
 
 /** In-memory database, for tests and throw-away work. */
 export const MEMORY_STORE = ':memory:';
 
 export interface StoreOptions {
-  /** Open without write access. The schema is not created; the file must exist. */
+  /**
+   * Open without write access. The file must exist and carry the current schema version; nothing is created or
+   * migrated.
+   */
   readOnly?: boolean;
   /** Clock for `fetched_at`, epoch ms. */
   now?: () => number;
@@ -72,6 +75,24 @@ export interface SeriesSelector {
   psrType?: string;
 }
 
+/**
+ * Read access to stored series (design §7): what the dashboard and the exports need, without write access or SQL.
+ * `Store` implements it.
+ */
+export interface StoreReader {
+  /** One row per stored series, sorted by series key. */
+  coverage(): Promise<CoverageRow[]>;
+  /**
+   * The stored series with exactly this key (`areaTo` and `psrType` undefined mean "none"), with the unit and licence
+   * of its coverage row, or `undefined` when the store has no such series. With `range`, only the points whose period
+   * starts in `[range.start, range.end)`; the series is returned even when none does.
+   */
+  readSeries(key: SeriesKeyFields, range?: Interval): Promise<Series | undefined>;
+}
+
+/** Formats `Store.copyPoints` writes. */
+export type PointsFileFormat = 'parquet' | 'csv';
+
 export interface QueryResult {
   columns: string[];
   /** Plain JSON values: integers as numbers (strings beyond 2^53), timestamps as ISO 8601 UTC strings. */
@@ -84,7 +105,7 @@ const ISO_FORMAT = `'%Y-%m-%dT%H:%M:%S.%gZ'`;
  * The local DuckDB store (design §7). Open with `Store.open`, always `close()` it: on Windows the database file
  * stays locked while it is open.
  */
-export class Store {
+export class Store implements StoreReader {
   readonly path: string;
   readonly readOnly: boolean;
   readonly #instance: DuckDBInstance;
@@ -105,6 +126,10 @@ export class Store {
   /**
    * Opens (and, unless read-only, creates) the store at `path`, or an in-memory store for `':memory:'`. The DuckDB
    * binding is loaded on first use so the rest of the library does not need it.
+   *
+   * The store's `schema_version` is read first. A writable store older than `SCHEMA_VERSION` is brought up to date by
+   * the ordered migrations of `schema.ts`, in one transaction; a read-only store must match exactly. A store written
+   * by a newer gridlens, or a read-only one that does not match, is a `ConfigError`.
    */
   static async open(path: string, options: StoreOptions = {}): Promise<Store> {
     const readOnly = options.readOnly ?? false;
@@ -129,12 +154,7 @@ export class Store {
       conn = await instance.connect();
       // Timestamps are UTC everywhere (design §4.1); DuckDB would otherwise render them in the machine's zone.
       await conn.run(`SET TimeZone = 'UTC'`);
-      if (!readOnly) {
-        await conn.run(CREATE_POINTS);
-        await conn.run(CREATE_COVERAGE);
-        await conn.run(CREATE_META);
-        await conn.run(`INSERT INTO store_meta VALUES ('schema_version', '${SCHEMA_VERSION}') ON CONFLICT DO NOTHING`);
-      }
+      await prepareSchema(conn, fullPath, readOnly);
     } catch (err) {
       conn?.closeSync();
       instance.closeSync();
@@ -260,12 +280,7 @@ export class Store {
           ...(row.psr_type !== '' ? { psrType: String(row.psr_type) } : {}),
           resolution: String(row.resolution) as Resolution,
         };
-        const licence: Licence = {
-          id: String(row.licence),
-          attribution: String(row.licence_attribution),
-          ...(row.licence_url !== null ? { url: String(row.licence_url) } : {}),
-          redistributable: row.redistributable === true,
-        };
+        const licence = rowLicence(row);
         return {
           ...key,
           key: seriesKey(key),
@@ -281,26 +296,43 @@ export class Store {
     });
   }
 
-  /** The points of one stored series as a `Series`, with the licence and unit of its coverage row. */
-  readSeries(row: CoverageRow): Promise<Series> {
+  readSeries(key: SeriesKeyFields, range?: Interval): Promise<Series | undefined> {
+    if (range !== undefined && range.end < range.start) {
+      return Promise.reject(new RangeError(`range end ${range.end} is before start ${range.start}`));
+    }
     return this.#serial(async () => {
+      const cov = await this.#conn.runAndReadAll(
+        `SELECT unit, licence, licence_attribution, licence_url, redistributable FROM coverage
+         WHERE source = $source AND metric = $metric AND area = $area AND area_to = $area_to
+           AND psr_type = $psr_type AND resolution = $resolution`,
+        keyParams(key),
+      );
+      const row = cov.getRowObjectsJS()[0];
+      if (row === undefined) return undefined;
+      const params: Record<string, string | number> = { ...keyParams(key) };
+      let rangeFilter = '';
+      if (range !== undefined) {
+        params.start = range.start;
+        params.end = range.end;
+        rangeFilter = 'AND ts >= epoch_ms($start::BIGINT)::TIMESTAMPTZ AND ts < epoch_ms($end::BIGINT)::TIMESTAMPTZ';
+      }
       const r = await this.#conn.runAndReadAll(
         `SELECT epoch_ms(ts) AS t, value FROM points
          WHERE source = $source AND metric = $metric AND area = $area AND area_to = $area_to
-           AND psr_type = $psr_type AND resolution = $resolution
+           AND psr_type = $psr_type AND resolution = $resolution ${rangeFilter}
          ORDER BY ts`,
-        keyParams(row),
+        params,
       );
       const points = r.getRowsJS().map(([t, v]) => ({ t: Number(t), v: v === null ? null : Number(v) }));
       return {
-        source: row.source,
-        metric: row.metric,
-        area: row.area,
-        ...(row.areaTo !== undefined ? { areaTo: row.areaTo } : {}),
-        ...(row.psrType !== undefined ? { psrType: row.psrType } : {}),
-        resolution: row.resolution,
-        unit: row.unit,
-        licence: { ...row.licence },
+        source: key.source,
+        metric: key.metric,
+        area: key.area,
+        ...(key.areaTo !== undefined && key.areaTo !== '' ? { areaTo: key.areaTo } : {}),
+        ...(key.psrType !== undefined && key.psrType !== '' ? { psrType: key.psrType } : {}),
+        resolution: key.resolution,
+        unit: String(row.unit) as Unit,
+        licence: rowLicence(row),
         points,
       };
     });
@@ -407,16 +439,54 @@ export class Store {
     });
   }
 
-  /** Runs a statement without reading a result. For exports (`COPY`); not part of the public contract. */
-  run(sql: string, params?: Record<string, string | number | bigint | boolean | null>): Promise<void> {
+  /**
+   * Writes the stored points to one Parquet or CSV file at `path` (replaced if it exists), sorted by series key and
+   * time. `keys` limits the file to those series; without it every point is written. The export uses this with the
+   * keys its licence gate let through (design §7). Parquet keeps real timestamps; CSV gets ISO 8601 UTC text.
+   * `area_to` and `psr_type` are NULL where the series has none.
+   */
+  copyPoints(path: string, format: PointsFileFormat, keys?: readonly SeriesKeyFields[]): Promise<void> {
     return this.#serial(async () => {
-      await this.#conn.run(sql, params);
+      const c = this.#conn;
+      const cols = KEY_COLUMNS.join(', ');
+      let filter = '';
+      try {
+        if (keys !== undefined) {
+          await c.run(`CREATE OR REPLACE TEMP TABLE copy_keys (${KEY_COLUMNS.map((k) => `${k} TEXT`).join(', ')})`);
+          const app = await c.createAppender('copy_keys', 'main', 'temp');
+          try {
+            for (const k of keys) {
+              for (const v of Object.values(keyParams(k))) app.appendVarchar(v);
+              app.endRow();
+            }
+            app.flushSync();
+          } finally {
+            app.closeSync();
+          }
+          filter = `SEMI JOIN temp.copy_keys k USING (${cols})`;
+        }
+        const ts = format === 'csv' ? `${isoSql('ts')} AS ts` : 'ts';
+        const fetched = format === 'csv' ? `${isoSql('fetched_at')} AS fetched_at` : 'fetched_at';
+        // The store keeps '' for "no counterpart area / production type"; files say NULL, like the JSON export.
+        const columns = KEY_COLUMNS.map((k) =>
+          k === 'area_to' || k === 'psr_type' ? `NULLIF(points.${k}, '') AS ${k}` : `points.${k}`,
+        );
+        const select = `
+          SELECT ${columns.join(', ')}, unit, ${ts}, value, licence, licence_attribution, licence_url,
+                 redistributable, ${fetched}
+          FROM points ${filter}
+          ORDER BY ${KEY_COLUMNS.map((k) => `points.${k}`).join(', ')}, points.ts`;
+        const options = format === 'csv' ? `(FORMAT csv, HEADER true)` : `(FORMAT parquet)`;
+        await c.run(`COPY (${select}) TO '${path.replaceAll("'", "''")}' ${options}`);
+      } finally {
+        if (keys !== undefined) await c.run('DROP TABLE IF EXISTS temp.copy_keys');
+      }
     });
   }
 }
 
-/** SQL parameters selecting one series by its key. */
-export function keyParams(k: SeriesKeyFields): Record<string, string> {
+/** SQL parameters selecting one series by its key, in the order of `KEY_COLUMNS`. */
+function keyParams(k: SeriesKeyFields): Record<string, string> {
   return {
     source: k.source,
     metric: k.metric,
@@ -428,7 +498,7 @@ export function keyParams(k: SeriesKeyFields): Record<string, string> {
 }
 
 /** SQL expression rendering a `TIMESTAMPTZ` column as ISO 8601 UTC with milliseconds (`...T00:00:00.000Z`). */
-export function isoSql(column: string): string {
+function isoSql(column: string): string {
   return `strftime(${column}, ${ISO_FORMAT})`;
 }
 
@@ -467,7 +537,67 @@ function toPlain(value: unknown, type: DuckDBType | undefined): unknown {
   return value;
 }
 
-/** Thrown when a store file is expected but missing. */
-export function missingStoreError(path: string): ConfigError {
-  return new ConfigError(`No store at ${path}. Run 'gridlens fetch' first.`);
+function rowLicence(row: Record<string, unknown>): Licence {
+  return {
+    id: String(row.licence),
+    attribution: String(row.licence_attribution),
+    ...(row.licence_url !== null ? { url: String(row.licence_url) } : {}),
+    redistributable: row.redistributable === true,
+  };
+}
+
+/** Reads the schema version and migrates a writable store; see `Store.open`. */
+async function prepareSchema(conn: DuckDBConnection, path: string, readOnly: boolean): Promise<void> {
+  const version = await readSchemaVersion(conn);
+  if (version === SCHEMA_VERSION) return;
+  const label = version === undefined ? 'no schema version' : `schema version ${version}`;
+  if (version !== undefined && version > SCHEMA_VERSION) {
+    throw new ConfigError(
+      `The store at ${path} has ${label}, newer than this gridlens supports (${SCHEMA_VERSION}); update gridlens.`,
+    );
+  }
+  if (readOnly) {
+    throw new ConfigError(
+      `The store at ${path} has ${label}, but this gridlens needs ${SCHEMA_VERSION}. ` +
+        "Open it writable once (for example with 'gridlens fetch') to migrate it.",
+    );
+  }
+  if (version === undefined && (await countTables(conn)) > 0) {
+    throw new ConfigError(
+      `The database at ${path} has tables but no gridlens schema version; it is not a gridlens store.`,
+    );
+  }
+  await conn.run('BEGIN TRANSACTION');
+  try {
+    for (let v = (version ?? 0) + 1; v <= SCHEMA_VERSION; v++) {
+      for (const statement of MIGRATIONS[v - 1] ?? []) await conn.run(statement);
+    }
+    await conn.run(
+      `INSERT INTO store_meta VALUES ('schema_version', '${SCHEMA_VERSION}')
+       ON CONFLICT DO UPDATE SET value = excluded.value`,
+    );
+    await conn.run('COMMIT');
+  } catch (err) {
+    await conn.run('ROLLBACK').catch(() => undefined);
+    throw err;
+  }
+}
+
+/** The stored `schema_version`, or `undefined` for a store without one (an empty file). */
+async function countTables(conn: DuckDBConnection): Promise<number> {
+  const r = await conn.runAndReadAll(`SELECT count(*) FROM information_schema.tables WHERE table_schema = 'main'`);
+  return Number(r.getRowsJS()[0]?.[0] ?? 0);
+}
+
+async function readSchemaVersion(conn: DuckDBConnection): Promise<number | undefined> {
+  const meta = await conn.runAndReadAll(
+    `SELECT count(*) FROM information_schema.tables WHERE table_schema = 'main' AND table_name = 'store_meta'`,
+  );
+  if (Number(meta.getRowsJS()[0]?.[0] ?? 0) === 0) return undefined;
+  const r = await conn.runAndReadAll(`SELECT value FROM store_meta WHERE key = 'schema_version'`);
+  const value = r.getRowsJS()[0]?.[0];
+  if (value === undefined || value === null) return undefined;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) throw new ConfigError(`The store has an unreadable schema version '${value}'.`);
+  return n;
 }

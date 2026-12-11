@@ -1,11 +1,21 @@
 import { ConfigError, GridlensError, HttpError, NoDataError, ParseError } from '../../core/errors.js';
+import { ENTSOE_TP_LICENCE } from '../../core/licence.js';
 import type { Outage } from '../../core/outage.js';
 import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
 import { ZONES } from '../../core/zones.js';
 import { chunkPeriod } from '../../http/chunk.js';
 import { maskSecrets, maskText } from '../../http/mask.js';
-import type { Capability, FetchContext, SeriesQuery, SourceAdapter } from '../types.js';
+import type {
+  Capability,
+  FetchContext,
+  OutageQuery,
+  OutageSource,
+  SeriesQuery,
+  SourceAdapter,
+  SourceDescriptor,
+} from '../types.js';
+import { checkQuery, requireData } from '../common.js';
 import { parseOutageDocument } from './outage.js';
 import {
   ENTSOE_DEFAULT_URL,
@@ -18,7 +28,6 @@ import {
   metricParams,
   outageParams,
   type EntsoeMetric,
-  type OutageQuery,
   type Params,
 } from './params.js';
 import { applyPriceResolutionRule, convertTimeSeries, mergeAll } from './timeseries.js';
@@ -72,23 +81,42 @@ interface Session {
   ctx: FetchContext;
 }
 
-export class EntsoeAdapter implements SourceAdapter {
+/** Descriptor of the source (design §5). */
+export const ENTSOE_SOURCE: SourceDescriptor = Object.freeze({
+  id: SOURCE,
+  name: 'ENTSO-E Transparency Platform',
+  homepage: 'https://transparency.entsoe.eu/',
+  keyEnv: TOKEN_ENV,
+  // The platform allows 400 requests per minute per token; gridlens stays well below that.
+  rateLimit: Object.freeze({ requests: 300, intervalMs: 60_000 }),
+  licence: ENTSOE_TP_LICENCE,
+});
+
+export class EntsoeAdapter implements SourceAdapter, OutageSource {
   readonly id = SOURCE;
+  readonly descriptor = ENTSOE_SOURCE;
 
   capabilities(): Capability[] {
     const areas = ZONES.map((zone) => zone.code);
     return ENTSOE_METRICS.map((metric) => ({ metric, areas, resolutions: RESOLUTIONS[metric] }));
   }
 
-  async fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]> {
-    const session = this.#session(ctx);
+  async fetch(input: SeriesQuery, ctx: FetchContext): Promise<Series[]> {
+    // Zone codes are case-insensitive here; validate everything before the token is looked at (design §5.1).
+    const query: SeriesQuery = {
+      ...input,
+      area: input.area.toUpperCase(),
+      ...(input.areaTo !== undefined ? { areaTo: input.areaTo.toUpperCase() } : {}),
+    };
+    checkQuery(SOURCE, this.capabilities(), query);
     const { metric } = query;
-    if (!isEntsoeMetric(metric)) throw new RangeError(`ENTSO-E does not publish ${metric}`);
+    if (!isEntsoeMetric(metric)) throw new ConfigError(`ENTSO-E does not publish ${metric}`);
     const params = metricParams({ ...query, metric });
+    const session = this.#session(ctx);
     const target = {
       metric,
-      area: query.area.toUpperCase(),
-      ...(query.areaTo !== undefined ? { areaTo: query.areaTo.toUpperCase() } : {}),
+      area: query.area,
+      ...(query.areaTo !== undefined ? { areaTo: query.areaTo } : {}),
       ...(query.psrType !== undefined ? { psrType: query.psrType } : {}),
       start: query.start,
       end: query.end,
@@ -133,7 +161,8 @@ export class EntsoeAdapter implements SourceAdapter {
     if (!answered || series.length === 0) {
       throw new NoDataError(`ENTSO-E has no ${metric} data for ${describe(query)}`);
     }
-    return series;
+    // All-null series count as no data, as in every adapter; the result is sorted by `compareSeries`.
+    return requireData(series, SOURCE, query);
   }
 
   /**
@@ -141,8 +170,11 @@ export class EntsoeAdapter implements SourceAdapter {
    * `latestOutageVersions` to keep only the current state of each outage. Throws `NoDataError` when there is none.
    */
   async fetchOutages(query: OutageQuery, ctx: FetchContext): Promise<Outage[]> {
-    const session = this.#session(ctx);
+    if (!Number.isFinite(query.start) || !Number.isFinite(query.end) || query.end <= query.start) {
+      throw new ConfigError(`${SOURCE}: the period must be a non-empty range (start before end)`);
+    }
     const params = outageParams(query);
+    const session = this.#session(ctx);
     const outages: Outage[] = [];
     for (const chunk of this.#chunks(query.start, query.end)) {
       for (let offset = 0; ; offset += ENTSOE_OUTAGE_PAGE_SIZE) {

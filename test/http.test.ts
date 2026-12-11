@@ -2,18 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { HttpError, RateLimitError } from '../src/core/index.js';
 import {
   HttpClient,
-  TokenBucket,
   chunkPeriod,
-  collectSecrets,
-  maskHeaders,
-  maskSecrets,
-  maskText,
-  maskUrl,
   parseRetryAfter,
   type FetchLike,
   type HttpClientOptions,
   type Sleep,
 } from '../src/http/index.js';
+import { collectSecrets, maskHeaders, maskSecrets, maskText, maskUrl } from '../src/http/mask.js';
+import { TokenBucket } from '../src/http/rate-limit.js';
 
 /** A clock that only moves when the code under test sleeps. */
 function fakeTime(start = 1_000_000) {
@@ -56,7 +52,7 @@ describe('HttpClient', () => {
     const { http, calls } = client([new Response('{"ok":true}', { status: 200 })]);
     const res = await http.get('entsoe', URL_WITH_TOKEN);
     expect(res.status).toBe(200);
-    expect(res.json()).toEqual({ ok: true });
+    expect(JSON.parse(res.text())).toEqual({ ok: true });
     expect(res.text()).toBe('{"ok":true}');
     expect(res.url).not.toContain(TOKEN);
     expect(res.url).toContain('securityToken=***');

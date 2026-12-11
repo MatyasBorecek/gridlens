@@ -1,15 +1,20 @@
 import type { SourceId } from '../core/series.js';
-import { EntsoeAdapter } from './entsoe/adapter.js';
-import { nationalAdapters } from './national.js';
-import type { SourceAdapter } from './types.js';
+import type { SourceAdapter, SourceDescriptor } from './types.js';
+import type { RateLimit } from '../http/rate-limit.js';
 
-/** Adapters by source id. Registering the same id twice is a programming error. */
+/**
+ * Adapters by source id. It knows no concrete adapter: the default set is put together in `sources/default.ts`.
+ * Registering the same id twice, or an adapter whose descriptor names another id, is a programming error.
+ */
 export class AdapterRegistry {
   readonly #adapters = new Map<SourceId, SourceAdapter>();
 
   register(adapter: SourceAdapter): this {
+    if (adapter.descriptor.id !== adapter.id) {
+      throw new RangeError(`Adapter '${adapter.id}' carries the descriptor of '${adapter.descriptor.id}'.`);
+    }
     if (this.#adapters.has(adapter.id)) {
-      throw new Error(`An adapter for source '${adapter.id}' is already registered.`);
+      throw new RangeError(`An adapter for source '${adapter.id}' is already registered.`);
     }
     this.#adapters.set(adapter.id, adapter);
     return this;
@@ -27,11 +32,14 @@ export class AdapterRegistry {
   list(): SourceAdapter[] {
     return [...this.#adapters.values()].sort((a, b) => a.id.localeCompare(b.id));
   }
-}
 
-/** The registry the CLI uses: ENTSO-E (S2) and the national open-data adapters (S4). */
-export function createDefaultRegistry(): AdapterRegistry {
-  const registry = new AdapterRegistry().register(new EntsoeAdapter());
-  for (const adapter of nationalAdapters()) registry.register(adapter);
-  return registry;
+  /** Descriptors of the registered adapters, sorted by id. */
+  descriptors(): SourceDescriptor[] {
+    return this.list().map((adapter) => adapter.descriptor);
+  }
+
+  /** Rate limit per registered source id, for `HttpClientOptions.rateLimits`. */
+  rateLimits(): Record<SourceId, RateLimit> {
+    return Object.fromEntries(this.list().map((adapter) => [adapter.id, adapter.descriptor.rateLimit]));
+  }
 }

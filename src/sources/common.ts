@@ -1,8 +1,9 @@
 import { ConfigError, NoDataError, ParseError } from '../core/errors.js';
 import type { Licence } from '../core/licence.js';
-import { getMetric, type MetricId, type Unit } from '../core/metrics.js';
+import { metricShapeIssue, type MetricId, type Unit } from '../core/metrics.js';
 import { compareResolution, resolutionMs, type Resolution } from '../core/resolution.js';
-import { assertValidSeries, type Point, type Series, type SourceId } from '../core/series.js';
+import { assertValidSeries, compareSeries, type Point, type Series, type SourceId } from '../core/series.js';
+import { getZone } from '../core/zones.js';
 import type { Capability, SeriesQuery } from './types.js';
 
 /** Identity and metadata of a series an adapter builds; the resolution and the points come from the data. */
@@ -96,18 +97,23 @@ export function buildSeries(
   return out.sort((a, b) => compareResolution(b.resolution, a.resolution));
 }
 
-/** Throws `NoDataError` when no series has a non-null point. */
-export function requireData(series: Series[], source: SourceId, query: SeriesQuery): Series[] {
+/**
+ * The last step of every adapter's `fetch` (design §5.1): throws `NoDataError` when no series has a non-null point,
+ * otherwise returns the series sorted by `compareSeries`.
+ */
+export function requireData(series: readonly Series[], source: SourceId, query: SeriesQuery): Series[] {
   if (series.length === 0 || series.every((s) => s.points.every((p) => p.v === null))) {
     const what = [query.metric, query.area, query.areaTo, query.psrType].filter(Boolean).join(' ');
     throw new NoDataError(`${source} has no data for ${what} in the requested period`);
   }
-  return series;
+  return [...series].sort(compareSeries);
 }
 
 /**
- * Checks the query against the adapter's capabilities and the basic invariants: a known metric, an area the adapter
- * serves, `areaTo` exactly for directional metrics, and a non-empty range. Throws `ConfigError`.
+ * Checks the query against the adapter's capabilities and the basic invariants (design §5.1): a non-empty range, a
+ * metric and an area the adapter serves, `areaTo` (a registered zone) exactly for directional metrics, and `psrType`
+ * (`B01`..`B25`) only for metrics split by production type. Throws `ConfigError`. Adapters call it before they look
+ * at credentials or send a request.
  */
 export function checkQuery(source: SourceId, capabilities: readonly Capability[], query: SeriesQuery): void {
   if (!Number.isFinite(query.start) || !Number.isFinite(query.end) || query.end <= query.start) {
@@ -118,12 +124,10 @@ export function checkQuery(source: SourceId, capabilities: readonly Capability[]
   if (!cap.areas.includes(query.area)) {
     throw new ConfigError(`${source} does not publish ${query.metric} for ${query.area}`);
   }
-  const directional = getMetric(query.metric).directional;
-  if (directional && (query.areaTo === undefined || query.areaTo === '')) {
-    throw new ConfigError(`${query.metric} needs a destination area (areaTo)`);
-  }
-  if (!directional && query.areaTo !== undefined) {
-    throw new ConfigError(`${query.metric} does not take a destination area (areaTo)`);
+  const issue = metricShapeIssue(query.metric, query.areaTo, query.psrType);
+  if (issue !== undefined) throw new ConfigError(`${source}: ${issue}`);
+  if (query.areaTo !== undefined && getZone(query.areaTo)?.code !== query.areaTo) {
+    throw new ConfigError(`${source}: areaTo '${query.areaTo}' is not a known bidding zone`);
   }
 }
 

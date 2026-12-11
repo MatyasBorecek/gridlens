@@ -3,9 +3,11 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EXIT_OK, EXIT_RUNTIME, EXIT_USAGE, run, type CliDeps } from '../src/cli/main.js';
 import { HttpClient } from '../src/http/client.js';
-import type { Manifest } from '../src/store/export.js';
+import type { Manifest } from '../src/store/export-format.js';
 import { AdapterRegistry } from '../src/sources/registry.js';
-import { CLOSED_LICENCE, FakeAdapter, tempDir } from './helpers/fake-adapter.js';
+import type { Series } from '../src/core/series.js';
+import type { FetchContext, SeriesQuery } from '../src/sources/types.js';
+import { CLOSED_LICENCE, FakeAdapter, fakeDescriptor, tempDir } from './helpers/fake-adapter.js';
 
 const NOW = Date.UTC(2025, 0, 3, 9);
 
@@ -211,10 +213,10 @@ describe('cli: store commands end to end', () => {
     expect(existsSync(deps.dbPath!)).toBe(false);
   });
 
-  it('fails when no adapter is registered for the source', async () => {
+  it('rejects a source the registry does not know as a usage error', async () => {
     const r = await cli(fetchPrices, { ...deps, registry: new AdapterRegistry() });
-    expect(r.code).toBe(EXIT_RUNTIME);
-    expect(r.err).toContain("No adapter for source 'entsoe'");
+    expect(r.code).toBe(EXIT_USAGE);
+    expect(r.err).toContain("unknown source 'entsoe'");
     expect(existsSync(deps.dbPath!)).toBe(false);
   });
 
@@ -222,5 +224,55 @@ describe('cli: store commands end to end', () => {
     const help = (await cli(['--help'])).out;
     for (const c of ['fetch', 'status', 'sql', 'export']) expect(help).toMatch(new RegExp(`^  ${c}\\s`, 'm'));
     expect((await cli(['fetch', '--help'])).out).toContain('--config');
+  });
+});
+
+/** Makes two HTTP requests per fetch before answering like `FakeAdapter`. */
+class ChattyAdapter extends FakeAdapter {
+  override readonly descriptor = fakeDescriptor('entsoe', { rateLimit: { requests: 1, intervalMs: 60_000 } });
+
+  override async fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]> {
+    for (let i = 0; i < 2; i++) await ctx.http.request({ source: this.id, url: `https://example.org/${i}` });
+    return super.fetch(query, ctx);
+  }
+}
+
+describe('cli: default HTTP wiring', () => {
+  let tmp: ReturnType<typeof tempDir>;
+  beforeEach(() => {
+    tmp = tempDir();
+  });
+  afterEach(() => tmp.cleanup());
+
+  it('throttles each source to the rate limit of its descriptor when no client is injected', async () => {
+    let clock = NOW;
+    const sleeps: number[] = [];
+    const urls: string[] = [];
+    const deps: CliDeps = {
+      registry: new AdapterRegistry().register(new ChattyAdapter()),
+      dbPath: join(tmp.dir, 'gridlens.duckdb'),
+      env: {},
+      now: () => NOW,
+      httpOptions: {
+        fetch: async (url) => {
+          urls.push(url);
+          return new Response('ok');
+        },
+        now: () => clock,
+        sleep: async (ms) => {
+          sleeps.push(ms);
+          clock += ms;
+        },
+      },
+    };
+    const r = await cli(
+      ['fetch', '--source', 'entsoe', '--metric', 'price.dayAhead', '--area', 'CZ', '--from', '2025-01-01'],
+      deps,
+    );
+    expect(r.err).toBe('');
+    expect(r.code).toBe(EXIT_OK);
+    expect(urls).toEqual(['https://example.org/0', 'https://example.org/1']);
+    // One request per minute: the second request waits for the bucket to refill.
+    expect(sleeps).toEqual([60_000]);
   });
 });

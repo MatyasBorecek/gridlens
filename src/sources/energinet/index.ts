@@ -14,7 +14,6 @@ import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
 import { addDays, localDate } from '../../core/time.js';
 import { chunkPeriod } from '../../http/chunk.js';
-import type { RateLimit } from '../../http/rate-limit.js';
 import {
   buildSeries,
   checkQuery,
@@ -27,13 +26,11 @@ import {
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
-import type { Capability, FetchContext, SeriesQuery, SourceAdapter } from '../types.js';
+import type { Capability, FetchContext, SeriesQuery, SourceAdapter, SourceDescriptor } from '../types.js';
 
 const SOURCE = 'energinet' as const;
 export const ENERGINET_BASE_URL = 'https://api.energidataservice.dk';
 
-/** Modest client-side limit; Energi Data Service publishes no number. */
-export const ENERGINET_RATE_LIMIT: RateLimit = Object.freeze({ requests: 1, intervalMs: 1_000 });
 
 export const ENERGINET_LICENCE: Licence = Object.freeze({
   id: 'CC-BY-4.0',
@@ -101,8 +98,19 @@ interface DatasetSpec {
 const DAY_AHEAD: DatasetSpec = { dataset: 'DayAheadPrices', timeColumn: 'TimeUTC', resolutions: ['PT15M'] };
 const PRODEX: DatasetSpec = { dataset: 'ElectricityProdex5MinRealtime', timeColumn: 'Minutes5UTC', resolutions: ['PT5M'] };
 
+/** Descriptor of the source (design §5). */
+export const ENERGINET_SOURCE: SourceDescriptor = Object.freeze({
+  id: SOURCE,
+  name: 'Energinet Energi Data Service',
+  homepage: 'https://www.energidataservice.dk/',
+  // Modest client-side limit; Energi Data Service publishes no number.
+  rateLimit: Object.freeze({ requests: 1, intervalMs: 1_000 }),
+  licence: ENERGINET_LICENCE,
+});
+
 export class EnerginetAdapter implements SourceAdapter {
   readonly id = SOURCE;
+  readonly descriptor = ENERGINET_SOURCE;
   readonly #baseUrl: string;
 
   constructor(options: { baseUrl?: string } = {}) {
@@ -181,7 +189,7 @@ export class EnerginetAdapter implements SourceAdapter {
         url.searchParams.set('sort', `${spec.timeColumn} ASC`);
         url.searchParams.set('offset', String(offset));
         url.searchParams.set('limit', String(PAGE_SIZE));
-        const res = await ctx.http.get(SOURCE, url.toString(), { signal: ctx.signal });
+        const res = await ctx.http.request({ source: SOURCE, url: url.toString(), signal: ctx.signal });
         const body = parseJson<unknown>(res.text(), SOURCE);
         if (!isRecord(body) || !Array.isArray(body['records'])) {
           throw new ParseError(`energinet: ${spec.dataset} response has no records array`);

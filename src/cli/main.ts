@@ -1,51 +1,56 @@
 import { readFileSync } from 'node:fs';
-import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { GridlensError } from '../core/errors.js';
 import { SYNC_AREAS, isSyncArea, listZones, neighbours, type Zone } from '../core/zones.js';
-import { SOURCE_CATALOG } from '../sources/catalog.js';
-import { createDefaultRegistry, type AdapterRegistry } from '../sources/registry.js';
-import { STORE_HELP, StoreUsageError, isStoreCommand, runStoreCommand, type StoreCliDeps } from './store-commands.js';
+import { createDefaultRegistry } from '../sources/default.js';
+import {
+  EXIT_OK,
+  EXIT_RUNTIME,
+  EXIT_USAGE,
+  UsageError,
+  json,
+  parse,
+  table,
+  type CliDeps,
+  type Command,
+  type Io,
+} from './shared.js';
+import { STORE_COMMANDS, STORE_NOTE } from './store-commands.js';
 
-/** Where the CLI writes. Injected so tests can capture output. */
-export interface CliIo {
-  stdout: (text: string) => void;
-  stderr: (text: string) => void;
-}
+export { EXIT_OK, EXIT_RUNTIME, EXIT_USAGE, UsageError, type CliDeps, type Io };
 
-export interface CliDeps extends StoreCliDeps {
-  registry?: AdapterRegistry;
-  env?: Readonly<Record<string, string | undefined>>;
-}
+const ZONES_HELP = `  zones      List bidding zones
+               --country <CC>     only zones covering this ISO country code
+               --sync-area <SA>   only zones in this synchronous area (${SYNC_AREAS.join(', ')})
+               --all              include zones that no longer exist
+               --json             machine-readable output
+`;
 
-export const EXIT_OK = 0;
-export const EXIT_RUNTIME = 1;
-export const EXIT_USAGE = 2;
+const SOURCES_HELP = `  sources    List the registered data sources
+               --json             machine-readable output
+`;
 
-/** Thrown for bad command-line input; exits with code 2. */
-export class UsageError extends Error {
-  override readonly name = 'UsageError';
-}
+/** Every command, in help order. Adding a command means adding one entry here. */
+const COMMANDS: readonly Command[] = [
+  { name: 'zones', help: ZONES_HELP, run: (args, io) => zonesCommand(args, io) },
+  { name: 'sources', help: SOURCES_HELP, run: sourcesCommand },
+  ...STORE_COMMANDS,
+];
 
-const HELP = `gridlens - public European power-grid data
+function help(): string {
+  return `gridlens - public European power-grid data
 
 Usage:
   gridlens <command> [options]
 
 Commands:
-  zones      List bidding zones
-               --country <CC>     only zones covering this ISO country code
-               --sync-area <SA>   only zones in this synchronous area (${SYNC_AREAS.join(', ')})
-               --all              include zones that no longer exist
-               --json             machine-readable output
-  sources    List data sources
-               --json             machine-readable output
-${STORE_HELP}
+${COMMANDS.map((c) => c.help).join('')}${STORE_NOTE}
 Options:
   -h, --help       show this help
   -v, --version    print the version
 
 Exit codes: 0 ok, 1 runtime error, 2 usage error.
 `;
+}
 
 export function readVersion(): string {
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version?: unknown };
@@ -53,29 +58,7 @@ export function readVersion(): string {
   return pkg.version;
 }
 
-function parse<T extends ParseArgsConfig['options']>(args: string[], options: T) {
-  try {
-    return parseArgs({ args, options, allowPositionals: false, strict: true });
-  } catch (err) {
-    throw new UsageError(err instanceof Error ? err.message : String(err));
-  }
-}
-
-function json(value: unknown): string {
-  return `${JSON.stringify(value, null, 2)}\n`;
-}
-
-function table(header: string[], rows: string[][]): string {
-  const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => (r[i] ?? '').length)));
-  const line = (cells: string[]) =>
-    cells
-      .map((c, i) => (i === cells.length - 1 ? c : c.padEnd(widths[i] ?? 0)))
-      .join('  ')
-      .trimEnd();
-  return [line(header), ...rows.map(line)].map((l) => `${l}\n`).join('');
-}
-
-function zonesCommand(args: string[], io: CliIo): number {
+function zonesCommand(args: string[], io: Io): number {
   const { values } = parse(args, {
     country: { type: 'string' },
     'sync-area': { type: 'string' },
@@ -84,7 +67,7 @@ function zonesCommand(args: string[], io: CliIo): number {
     help: { type: 'boolean', short: 'h', default: false },
   });
   if (values.help) {
-    io.stdout(HELP);
+    io.stdout(help());
     return EXIT_OK;
   }
   const country = values.country?.trim().toUpperCase();
@@ -120,22 +103,26 @@ function zoneRow(zone: Zone, withValidity: boolean): string[] {
   return row;
 }
 
-function sourcesCommand(args: string[], io: CliIo, deps: CliDeps): number {
+function sourcesCommand(args: string[], io: Io, deps: CliDeps): number {
   const { values } = parse(args, {
     json: { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   });
   if (values.help) {
-    io.stdout(HELP);
+    io.stdout(help());
     return EXIT_OK;
   }
   const registry = deps.registry ?? createDefaultRegistry();
   const env = deps.env ?? {};
   // Only whether a key is set is reported, never its value.
-  const sources = SOURCE_CATALOG.map((s) => ({
-    ...s,
-    implemented: registry.has(s.id),
-    ...(s.keyEnv !== undefined ? { keyConfigured: (env[s.keyEnv] ?? '').trim() !== '' } : {}),
+  const sources = registry.descriptors().map((d) => ({
+    id: d.id,
+    name: d.name,
+    homepage: d.homepage,
+    licence: d.licence.id,
+    redistributable: d.licence.redistributable,
+    rateLimit: { ...d.rateLimit },
+    ...(d.keyEnv !== undefined ? { keyEnv: d.keyEnv, keyConfigured: (env[d.keyEnv] ?? '').trim() !== '' } : {}),
   }));
   if (values.json) {
     io.stdout(json(sources));
@@ -143,37 +130,31 @@ function sourcesCommand(args: string[], io: CliIo, deps: CliDeps): number {
   }
   const rows = sources.map((s) => [
     s.id,
-    s.implemented ? 'yes' : 'no',
     s.keyEnv === undefined ? '-' : `${s.keyEnv} (${s.keyConfigured ? 'set' : 'not set'})`,
+    `${s.licence}${s.redistributable ? '' : ' (restricted)'}`,
     s.name,
   ]);
-  io.stdout(table(['ID', 'IMPLEMENTED', 'KEY', 'NAME'], rows));
+  io.stdout(table(['ID', 'KEY', 'LICENCE', 'NAME'], rows));
   return EXIT_OK;
 }
 
 /** Runs the CLI and returns the exit code. Never calls `process.exit`. */
-export async function run(argv: readonly string[], io: CliIo, deps: CliDeps = {}): Promise<number> {
+export async function run(argv: readonly string[], io: Io, deps: CliDeps = {}): Promise<number> {
   const [first, ...rest] = argv;
   try {
     if (first === undefined || first === '-h' || first === '--help' || first === 'help') {
-      io.stdout(HELP);
+      io.stdout(help());
       return EXIT_OK;
     }
     if (first === '-v' || first === '--version') {
       io.stdout(`${readVersion()}\n`);
       return EXIT_OK;
     }
-    switch (first) {
-      case 'zones':
-        return zonesCommand(rest, io);
-      case 'sources':
-        return sourcesCommand(rest, io, deps);
-      default:
-        if (isStoreCommand(first)) return await runStoreCommand(first, rest, io, deps);
-        throw new UsageError(`Unknown command '${first}'.`);
-    }
+    const command = COMMANDS.find((c) => c.name === first);
+    if (command === undefined) throw new UsageError(`Unknown command '${first}'.`);
+    return await command.run(rest, io, deps);
   } catch (err) {
-    if (err instanceof UsageError || err instanceof StoreUsageError) {
+    if (err instanceof UsageError) {
       io.stderr(`gridlens: ${err.message}\nRun 'gridlens --help' for usage.\n`);
       return EXIT_USAGE;
     }

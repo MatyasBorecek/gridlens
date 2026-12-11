@@ -1,5 +1,12 @@
 /**
- * Error hierarchy of gridlens (design §4.6). Every error thrown on purpose by the library is a `GridlensError`.
+ * Error hierarchy of gridlens (design §4.6). The convention:
+ *
+ * - **Programmer errors** (a broken call that no data, file or user input can cause, such as a negative chunk size,
+ *   merging two different series or registering an adapter twice) throw the built-in `RangeError` or `TypeError`.
+ *   Callers fix the code; they do not catch these.
+ * - **Everything else** (configuration, user input, an unusable query, I/O, HTTP, data that cannot be parsed, no data,
+ *   licences) throws a `GridlensError` subclass with a stable `code`. The CLI reports these as runtime or usage errors.
+ *
  * Messages never contain secrets: HTTP errors carry URLs that were masked before the error was built.
  */
 export class GridlensError extends Error {
@@ -13,7 +20,10 @@ export class GridlensError extends Error {
   }
 }
 
-/** Missing or invalid configuration, for example an API key that is not set. */
+/**
+ * Missing or invalid configuration or user input: an API key that is not set, a bad flag or config file, or a query an
+ * adapter cannot serve (unknown metric or zone, bad `psrType` or `areaTo`, empty period).
+ */
 export class ConfigError extends GridlensError {
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, 'CONFIG_ERROR', options);

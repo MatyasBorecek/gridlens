@@ -1,5 +1,5 @@
 import { ConfigError, NoDataError } from '../core/errors.js';
-import { METRICS, isMetricId, type MetricId } from '../core/metrics.js';
+import { METRICS, isMetricId, metricShapeIssue, type MetricId } from '../core/metrics.js';
 import { isSourceId, type SourceId } from '../core/series.js';
 import {
   addDays,
@@ -113,6 +113,8 @@ export interface ResolveOptions {
   timeZone?: string;
   /** Clock for the default `to`, epoch ms. */
   now?: number;
+  /** Known source ids (the registry's). Without it, only the id's syntax is checked. */
+  sources?: readonly string[];
 }
 
 /**
@@ -135,22 +137,17 @@ export function resolveDate(value: string, timeZone: string, label: string): num
 export function resolveFetchSpec(spec: FetchSpec, options: ResolveOptions = {}, label = 'fetch'): FetchJob[] {
   const timeZone = options.timeZone ?? 'UTC';
   if (!isValidTimeZone(timeZone)) throw new ConfigError(`${label}: unknown time zone '${timeZone}'.`);
-  if (!isSourceId(spec.source)) throw new ConfigError(`${label}: unknown source '${spec.source}'.`);
+  if (!isSourceId(spec.source) || (options.sources !== undefined && !options.sources.includes(spec.source))) {
+    throw new ConfigError(`${label}: unknown source '${spec.source}'.`);
+  }
   if (!isMetricId(spec.metric)) throw new ConfigError(`${label}: unknown metric '${spec.metric}'.`);
   const metric = spec.metric;
   const info = METRICS[metric];
   if (spec.areas.length === 0) throw new ConfigError(`${label}: no area given.`);
   const areaTo = spec.areaTo === undefined ? undefined : checkArea(spec.areaTo, false, `${label}: areaTo`);
-  if (info.directional && areaTo === undefined) {
-    throw new ConfigError(`${label}: metric '${metric}' goes from area to areaTo; areaTo is missing.`);
-  }
-  if (!info.directional && areaTo !== undefined) {
-    throw new ConfigError(`${label}: metric '${metric}' is not directional; remove areaTo.`);
-  }
   const psrType = spec.psrType?.trim().toUpperCase();
-  if (psrType !== undefined && !/^B\d{2}$/.test(psrType)) {
-    throw new ConfigError(`${label}: psrType must be an ENTSO-E production type B01..B25, got '${spec.psrType}'.`);
-  }
+  const issue = metricShapeIssue(metric, areaTo, psrType);
+  if (issue !== undefined) throw new ConfigError(`${label}: ${issue}.`);
   const start = resolveDate(spec.from, timeZone, `${label}: from`);
   const now = options.now ?? Date.now();
   const end =
@@ -249,7 +246,7 @@ export function parseFetchConfig(text: string, options: ResolveOptions = {}): Fe
       from: entryFrom,
       ...(entryTo !== undefined ? { to: entryTo } : {}),
     };
-    jobs.push(...resolveFetchSpec(spec, { timeZone, ...(options.now !== undefined ? { now: options.now } : {}) }, label));
+    jobs.push(...resolveFetchSpec(spec, { ...options, timeZone }, label));
   });
   return jobs;
 }

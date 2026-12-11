@@ -10,13 +10,12 @@
  *   text (`2026-11-01 00:00:01`, midnight as `2026-11-01`), older ones as a timestamp.
  * - Licence: NESO Open Data Licence v1.0, based on the Open Government Licence v3.0. Redistributable with attribution.
  */
-import { ParseError } from '../../core/errors.js';
+import { HttpError, ParseError } from '../../core/errors.js';
 import type { Licence } from '../../core/licence.js';
 import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
 import { localDate, zonedMidnightUtc } from '../../core/time.js';
 import type { Interval } from '../../core/time.js';
-import type { RateLimit } from '../../http/rate-limit.js';
 import {
   buildSeries,
   checkQuery,
@@ -28,13 +27,11 @@ import {
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
-import type { Capability, FetchContext, SeriesQuery, SourceAdapter } from '../types.js';
+import type { Capability, FetchContext, SeriesQuery, SourceAdapter, SourceDescriptor } from '../types.js';
 
 const SOURCE = 'neso' as const;
 export const NESO_BASE_URL = 'https://api.neso.energy/api/3/action';
 
-/** The datastore limit (2 a minute) is the binding one, since every data request goes to the datastore. */
-export const NESO_RATE_LIMIT: RateLimit = Object.freeze({ requests: 2, intervalMs: 60_000 });
 
 export const NESO_LICENCE: Licence = Object.freeze({
   id: 'NESO-OD-1.0',
@@ -114,8 +111,19 @@ interface Resource {
   active: boolean;
 }
 
+/** Descriptor of the source (design §5). */
+export const NESO_SOURCE: SourceDescriptor = Object.freeze({
+  id: SOURCE,
+  name: 'NESO Data Portal',
+  homepage: 'https://www.neso.energy/data-portal',
+  // The datastore limit (2 a minute) is the binding one, since every data request goes to the datastore.
+  rateLimit: Object.freeze({ requests: 2, intervalMs: 60_000 }),
+  licence: NESO_LICENCE,
+});
+
 export class NesoAdapter implements SourceAdapter {
   readonly id = SOURCE;
+  readonly descriptor = NESO_SOURCE;
   readonly #baseUrl: string;
   readonly #packages = new Map<string, Promise<Resource[]>>();
 
@@ -286,11 +294,13 @@ export class NesoAdapter implements SourceAdapter {
   }
 
   async #call(action: string, ctx: FetchContext): Promise<unknown> {
-    const res = await ctx.http.get(SOURCE, `${this.#baseUrl}/${action}`, { signal: ctx.signal });
+    const res = await ctx.http.request({ source: SOURCE, url: `${this.#baseUrl}/${action}`, signal: ctx.signal });
     const body = parseJson<unknown>(res.text(), SOURCE);
-    if (!isRecord(body) || body['success'] !== true) {
-      const error = isRecord(body) && isRecord(body['error']) ? String(body['error']['message'] ?? '') : '';
-      throw new ParseError(`neso: request failed${error ? `: ${error}` : ''}`);
+    if (!isRecord(body)) throw new ParseError('neso: response is not a JSON object');
+    if (body['success'] !== true) {
+      // CKAN reports a refused action in the body, sometimes with status 200: the request failed (design §5.1).
+      const error = isRecord(body['error']) ? String(body['error']['message'] ?? '') : '';
+      throw new HttpError(`neso: request failed${error ? `: ${error}` : ''}`, { status: res.status, url: res.url });
     }
     return body['result'];
   }

@@ -6,6 +6,7 @@ import {
   UNKNOWN_LICENCE,
   aggregationForUnit,
   assertRedistributable,
+  isRedistributable,
   assertValidSeries,
   deliveryDay,
   findGaps,
@@ -68,15 +69,52 @@ describe('validateSeries', () => {
     expect(validateSeries(series([], { unit: 'MW' }))[0]).toMatch(/unit/);
     expect(validateSeries(series([], { metric: 'flow.physical', unit: 'MW' }))[0]).toMatch(/areaTo/);
     expect(validateSeries(series([], { metric: 'flow.physical', unit: 'MW', areaTo: 'DE-LU' }))).toEqual([]);
-    expect(validateSeries(series([], { areaTo: 'DE-LU' }))[0]).toMatch(/must not have areaTo/);
+    expect(validateSeries(series([], { areaTo: 'DE-LU' }))[0]).toMatch(/not directional/);
     const noFlag = { id: 'X', attribution: '' } as unknown as Series['licence'];
     expect(validateSeries(series([], { licence: noFlag }))[0]).toMatch(/licence/);
     expect(() => assertValidSeries(series([], { area: '' }))).toThrow(ParseError);
   });
 
-  it('reports unknown source, metric and resolution', () => {
-    const bad = series([], { source: 'x' as never, metric: 'y' as never, resolution: 'PT7M' as never });
+  it('reports a malformed source, unknown metric and unknown resolution', () => {
+    const bad = series([], { source: 'Not An Id' as never, metric: 'y' as never, resolution: 'PT7M' as never });
     expect(validateSeries(bad)).toHaveLength(3);
+  });
+
+  it('requires registered zone codes, or a synchronous area for frequency', () => {
+    expect(validateSeries(series([], { area: 'XX' }))[0]).toMatch(/not a registered zone/);
+    expect(validateSeries(series([], { area: 'cz' }))[0]).toMatch(/not a registered zone/);
+    expect(validateSeries(series([], { area: '10YCZ-CEPS-----N' }))[0]).toMatch(/not a registered zone/);
+    const flow = { metric: 'flow.physical', unit: 'MW' } as const;
+    expect(validateSeries(series([], { ...flow, areaTo: 'XX' }))[0]).toMatch(/areaTo "XX"/);
+    const freq = { metric: 'frequency', unit: 'Hz', resolution: 'PT1S' } as const;
+    expect(validateSeries(series([], { ...freq, area: 'NORDIC' }))).toEqual([]);
+    expect(validateSeries(series([], { ...freq, area: 'CZ' }))[0]).toMatch(/not a synchronous area/);
+  });
+
+  it('checks psrType through the metric shape', () => {
+    const gen = { metric: 'generation.actual', unit: 'MW' } as const;
+    expect(validateSeries(series([], { ...gen, psrType: 'B16' }))).toEqual([]);
+    expect(validateSeries(series([], { ...gen, psrType: 'B99' }))[0]).toMatch(/B01\.\.B25/);
+    expect(validateSeries(series([], { psrType: 'B16' }))[0]).toMatch(/not split by production type/);
+  });
+
+  it('puts fixed resolutions on the absolute grid', () => {
+    expect(validateSeries(series(hourly([1, 2], T0 + Q)))[0]).toMatch(/PT60M grid/);
+    expect(validateSeries(series([{ t: T0 + Q, v: 1 }], { resolution: 'PT15M' }))).toEqual([]);
+  });
+
+  it('puts calendar resolutions on a period start in the CET calendar or the area zone', () => {
+    const cetDay = Date.parse('2024-12-31T23:00:00Z');
+    const yearly = { metric: 'capacity.installed', unit: 'MW', resolution: 'P1Y' } as const;
+    expect(validateSeries(series([{ t: cetDay, v: 1 }], yearly))).toEqual([]);
+    expect(validateSeries(series([{ t: T0, v: 1 }], yearly))[0]).toMatch(/start of a P1Y period/);
+    const monthly = { resolution: 'P1M', area: 'FI' } as const;
+    const helsinkiMonth = Date.parse('2025-01-31T22:00:00Z');
+    expect(validateSeries(series([{ t: helsinkiMonth, v: 1 }], monthly))).toEqual([]);
+    expect(validateSeries(series([{ t: helsinkiMonth, v: 1 }], { ...monthly, area: 'CZ' }))[0]).toMatch(/P1M/);
+    const dstDay = Date.parse('2025-03-29T23:00:00Z');
+    expect(validateSeries(series([{ t: dstDay, v: 1 }, { t: dstDay + 23 * H, v: 2 }], { resolution: 'P1D' })))
+      .toEqual([]);
   });
 });
 
@@ -192,6 +230,15 @@ describe('metrics and licences', () => {
     expect(() => assertRedistributable(UNKNOWN_LICENCE)).toThrow(LicenceError);
     expect(() => assertRedistributable(ENTSOE_TP_LICENCE, 'CZ prices')).toThrow(/CZ prices/);
     expect(() => assertRedistributable({ id: 'CC-BY-4.0', attribution: 'x', redistributable: true })).not.toThrow();
+  });
+
+  it('licence gate: a set is redistributable only when it is not empty and every licence is', () => {
+    const open = { id: 'CC-BY-4.0', attribution: 'x', redistributable: true };
+    expect(isRedistributable([open, { ...open, id: 'CC0-1.0' }])).toBe(true);
+    expect(isRedistributable([open, ENTSOE_TP_LICENCE])).toBe(false);
+    expect(isRedistributable([UNKNOWN_LICENCE])).toBe(false);
+    expect(isRedistributable([])).toBe(false);
+    expect(isRedistributable(new Set([open]))).toBe(true);
   });
 });
 

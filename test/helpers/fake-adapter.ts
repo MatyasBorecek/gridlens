@@ -5,7 +5,13 @@ import { NoDataError } from '../../src/core/errors.js';
 import type { Licence } from '../../src/core/licence.js';
 import type { Resolution } from '../../src/core/resolution.js';
 import type { Point, Series, SourceId } from '../../src/core/series.js';
-import type { Capability, FetchContext, SeriesQuery, SourceAdapter } from '../../src/sources/types.js';
+import type {
+  Capability,
+  FetchContext,
+  SeriesQuery,
+  SourceAdapter,
+  SourceDescriptor,
+} from '../../src/sources/types.js';
 
 export const HOUR = 3_600_000;
 export const QUARTER = 900_000;
@@ -36,17 +42,31 @@ export interface FakeAdapterOptions {
   failArea?: string;
 }
 
+/** A descriptor for a test adapter: no key, a generous rate limit, the open licence. */
+export function fakeDescriptor(id: SourceId, overrides: Partial<SourceDescriptor> = {}): SourceDescriptor {
+  return {
+    id,
+    name: `Fake ${id}`,
+    homepage: 'https://example.org/',
+    rateLimit: { requests: 1000, intervalMs: 1000 },
+    licence: OPEN_LICENCE,
+    ...overrides,
+  };
+}
+
 /**
  * Deterministic adapter for tests. Prices change from PT60M to PT15M at `MTU_SWITCH`; every other metric is
  * hourly. `generation.actual` without psrType returns two production types. Records every query.
  */
 export class FakeAdapter implements SourceAdapter {
   readonly id: SourceId;
+  readonly descriptor: SourceDescriptor;
   readonly calls: SeriesQuery[] = [];
   options: FakeAdapterOptions;
 
   constructor(options: FakeAdapterOptions = {}) {
     this.id = options.id ?? 'entsoe';
+    this.descriptor = fakeDescriptor(this.id);
     this.options = options;
   }
 

@@ -13,7 +13,6 @@ import type { Licence } from '../../core/licence.js';
 import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
 import { getZone, neighbours } from '../../core/zones.js';
-import type { RateLimit } from '../../http/rate-limit.js';
 import { chunkPeriod } from '../../http/chunk.js';
 import {
   buildSeries,
@@ -28,13 +27,11 @@ import {
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
-import type { Capability, FetchContext, SeriesQuery, SourceAdapter } from '../types.js';
+import type { Capability, FetchContext, SeriesQuery, SourceAdapter, SourceDescriptor } from '../types.js';
 
 const SOURCE = 'energy-charts' as const;
 export const ENERGY_CHARTS_BASE_URL = 'https://api.energy-charts.info';
 
-/** Client-side limit that stays inside the documented per-endpoint bucket (2 requests per minute). */
-export const ENERGY_CHARTS_RATE_LIMIT: RateLimit = Object.freeze({ requests: 2, intervalMs: 60_000 });
 
 /** Default licence of Energy-Charts data. */
 export const ENERGY_CHARTS_LICENCE: Licence = Object.freeze({
@@ -152,8 +149,19 @@ function zip(times: number[], data: unknown, what: string, map: (v: number | nul
   return times.map((t, i) => ({ t, v: map(numberOrNull(data[i], `energy-charts ${what}[${i}]`)) }));
 }
 
+/** Descriptor of the source (design §5). */
+export const ENERGY_CHARTS_SOURCE: SourceDescriptor = Object.freeze({
+  id: SOURCE,
+  name: 'Energy-Charts (Fraunhofer ISE)',
+  homepage: 'https://api.energy-charts.info/',
+  // Client-side limit that stays inside the documented per-endpoint bucket (2 requests per minute).
+  rateLimit: Object.freeze({ requests: 2, intervalMs: 60_000 }),
+  licence: ENERGY_CHARTS_LICENCE,
+});
+
 export class EnergyChartsAdapter implements SourceAdapter {
   readonly id = SOURCE;
+  readonly descriptor = ENERGY_CHARTS_SOURCE;
   readonly #baseUrl: string;
 
   constructor(options: { baseUrl?: string } = {}) {
@@ -298,7 +306,7 @@ export class EnergyChartsAdapter implements SourceAdapter {
       url.searchParams.set('end', String(Math.ceil(end / 1000) - 1));
       let text: string;
       try {
-        const res = await ctx.http.get(SOURCE, url.toString(), { signal: ctx.signal });
+        const res = await ctx.http.request({ source: SOURCE, url: url.toString(), signal: ctx.signal });
         text = res.text();
       } catch (err) {
         if (err instanceof HttpError && err.status === 404) {

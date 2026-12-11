@@ -29,9 +29,23 @@ export const ENTSOE_TP_LICENCE: Licence = Object.freeze({
   redistributable: false,
 });
 
+/**
+ * The licence gate (design §4.4): whether data under every one of `licences` may be published. An empty set is not
+ * redistributable, because nothing shows that it may be. Public exports and the dashboard decide with this function
+ * only.
+ */
+export function isRedistributable(licences: Iterable<Licence>): boolean {
+  let any = false;
+  for (const l of licences) {
+    if (l.redistributable !== true) return false;
+    any = true;
+  }
+  return any;
+}
+
 /** Throws `LicenceError` unless the licence allows redistribution. `label` names the data in the message. */
 export function assertRedistributable(licence: Licence, label = 'series'): void {
-  if (licence.redistributable !== true) {
+  if (!isRedistributable([licence])) {
     throw new LicenceError(`${label} has licence ${licence.id}, which does not allow redistribution`);
   }
 }

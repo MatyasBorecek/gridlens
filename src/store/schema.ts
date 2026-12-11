@@ -53,6 +53,16 @@ GROUP BY source, metric, area, area_to, psr_type, resolution`;
 
 export const CREATE_META = `CREATE TABLE IF NOT EXISTS store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
 
+/**
+ * Ordered schema migrations. Migration `n` (index `n - 1`) takes a store from version `n - 1` to `n`; version 0 is an
+ * empty file. A new schema version appends one migration and raises `SCHEMA_VERSION`. Statements must be safe on a
+ * store that already has part of the result (`IF NOT EXISTS`, `OR REPLACE`).
+ */
+export const MIGRATIONS: readonly (readonly string[])[] = Object.freeze([
+  // 1: points, the coverage view and the meta table.
+  [CREATE_POINTS, CREATE_COVERAGE, CREATE_META],
+]);
+
 /** Session-local staging table filled by the appender before an upsert. `seq` orders points: later wins. */
 export const CREATE_STAGING = `
 CREATE OR REPLACE TEMP TABLE staging (

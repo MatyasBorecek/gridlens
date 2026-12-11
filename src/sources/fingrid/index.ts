@@ -17,7 +17,6 @@ import { resolutionMs, type Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
 import { parseInstant, toIso } from '../../core/time.js';
 import { chunkPeriod } from '../../http/chunk.js';
-import type { RateLimit } from '../../http/rate-limit.js';
 import {
   buildSeries,
   checkQuery,
@@ -29,13 +28,12 @@ import {
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
-import type { Capability, FetchContext, SeriesQuery, SourceAdapter } from '../types.js';
+import type { Capability, FetchContext, SeriesQuery, SourceAdapter, SourceDescriptor } from '../types.js';
 
 const SOURCE = 'fingrid' as const;
 export const FINGRID_BASE_URL = 'https://data.fingrid.fi/api';
 export const FINGRID_KEY_VARIABLE = 'FINGRID_API_KEY';
 
-export const FINGRID_RATE_LIMIT: RateLimit = Object.freeze({ requests: 1, intervalMs: 2_000 });
 
 export const FINGRID_LICENCE: Licence = Object.freeze({
   id: 'CC-BY-4.0',
@@ -70,8 +68,19 @@ const BY_METRIC: Partial<Record<MetricId, DatasetQuery>> = {
   frequency: { dataset: FINGRID_DATASETS.frequency, resolutions: ['PT3M'], fallback: 'PT3M' },
 };
 
+/** Descriptor of the source (design §5). */
+export const FINGRID_SOURCE: SourceDescriptor = Object.freeze({
+  id: SOURCE,
+  name: 'Fingrid Open Data',
+  homepage: 'https://data.fingrid.fi/',
+  keyEnv: FINGRID_KEY_VARIABLE,
+  rateLimit: Object.freeze({ requests: 1, intervalMs: 2_000 }),
+  licence: FINGRID_LICENCE,
+});
+
 export class FingridAdapter implements SourceAdapter {
   readonly id = SOURCE;
+  readonly descriptor = FINGRID_SOURCE;
   readonly #baseUrl: string;
 
   constructor(options: { baseUrl?: string } = {}) {
@@ -89,10 +98,6 @@ export class FingridAdapter implements SourceAdapter {
 
   async fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]> {
     checkQuery(SOURCE, this.capabilities(), query);
-    const key = ctx.env[FINGRID_KEY_VARIABLE];
-    if (key === undefined || key.trim() === '') {
-      throw new ConfigError(`fingrid needs an API key: set ${FINGRID_KEY_VARIABLE} in .env (free at data.fingrid.fi)`);
-    }
     const meta = (extra: Partial<SeriesMeta> = {}): SeriesMeta => ({
       source: SOURCE,
       metric: query.metric,
@@ -106,6 +111,10 @@ export class FingridAdapter implements SourceAdapter {
     }
     if (query.metric === 'flow.physical') {
       requireSupported(SOURCE, 'flows to', query.areaTo as string, Object.keys(FINGRID_DATASETS.flow));
+    }
+    const key = ctx.env[FINGRID_KEY_VARIABLE];
+    if (key === undefined || key.trim() === '') {
+      throw new ConfigError(`fingrid needs an API key: set ${FINGRID_KEY_VARIABLE} in .env (free at data.fingrid.fi)`);
     }
     let series: Series[] = [];
     const direct = BY_METRIC[query.metric];
@@ -146,7 +155,9 @@ export class FingridAdapter implements SourceAdapter {
         url.searchParams.set('pageSize', String(PAGE_SIZE));
         url.searchParams.set('sortBy', 'startTime');
         url.searchParams.set('sortOrder', 'asc');
-        const res = await ctx.http.get(SOURCE, url.toString(), {
+        const res = await ctx.http.request({
+          source: SOURCE,
+          url: url.toString(),
           signal: ctx.signal,
           headers: { 'x-api-key': key },
         });

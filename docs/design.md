@@ -32,7 +32,7 @@ src/
   store/       DuckDB + Parquet (S3)
   cli/         commands (S1 shell, S3 real commands)
   analyses/    S5
-  index.ts     public API
+  index.ts     public API (barrels with explicit named exports; `gridlens/core` is `core/index.ts` alone)
 test/
   fixtures/<source>/   recorded or synthetic API responses
 scripts/       record-fixtures, prepublish-check
@@ -81,8 +81,8 @@ docs/          design.md, sources.md, sessions.md, analyses/
 interface Series {
   source: SourceId;          // 'entsoe' | 'energy-charts' | ...
   metric: MetricId;
-  area: string;              // zone code from the registry, e.g. 'DE-LU'
-  areaTo?: string;           // only for flows and exchanges
+  area: string;              // zone code from the registry, e.g. 'DE-LU'; a sync area for frequency
+  areaTo?: string;           // only for flows and exchanges; a zone code from the registry
   psrType?: string;          // production type, ENTSO-E code B01..B25
   resolution: Resolution;
   unit: Unit;                // 'EUR/MWh' | 'GBP/MWh' | 'MW' | 'MWh' | 'Hz' | '%'
@@ -95,7 +95,16 @@ interface Point { t: number; v: number | null }   // null = gap reported by the 
 - One `Series` has exactly one resolution. When a source changes resolution (day-ahead prices PT60M -> PT15M on
   1 Oct 2025), the adapter returns several series, one per resolution segment.
 - Helpers: `validateSeries`, `mergeSeries` (same key, later fetch wins), `sliceSeries`, `resample` (downsampling
-  only: mean for prices, power and frequency, sum for energy), `findGaps`.
+  only: mean for prices, power and frequency, sum for energy), `findGaps`, `compareSeries` (the order adapters
+  return, §5.1).
+- `validateSeries` checks: a well-formed source id; a known metric, resolution and unit; `area` an exact zone code
+  from the registry, or a synchronous area (`CE`, `NORDIC`, ...) for sync-area-scoped metrics (`frequency`);
+  `areaTo` a zone code; the metric's shape (`areaTo` only for directional metrics, `psrType` B01..B25 only for metrics
+  split by production type); a licence with an id and a `redistributable` flag; points sorted, without duplicates,
+  values finite or `null`. Every `t` lies on its resolution grid: a whole multiple of the step since the Unix epoch
+  for fixed resolutions (so PT15M points start at :00, :15, :30, :45 UTC), and the start of a day, month or year for
+  calendar resolutions, in the CET delivery calendar or in the area's own time zone (Fingrid's months start at
+  Helsinki midnight). A series never carries a raw EIC: adapters map EICs to zone codes or drop the data.
 
 ### 4.3 Metrics
 
@@ -124,6 +133,11 @@ Outages are events, not series. `Outage` (`src/core/outage.ts`) holds: `source`,
 the TimeSeries wins over one on the document. The adapter returns every revision it receives;
 `latestOutageVersions` keeps, per `documentId`, all records of the highest revision.
 
+Unlike a series, an outage's `area` and `areaTo` may be a raw EIC: the adapter maps an EIC to a zone code when the
+registry knows it (`findZoneByEic`) and otherwise keeps the EIC as published, because outage documents name control
+areas and other domains that are not bidding zones, and dropping those records would lose events. Outages are not
+checked by `validateSeries`; consumers that need zones filter on `getZone(area)`.
+
 ### 4.4 Licence
 
 ```ts
@@ -139,6 +153,8 @@ interface Licence {
 - ENTSO-E day-ahead prices are `redistributable: false` until the official terms are verified.
 - Energy-Charts: read the `license` field of each response; do not assume CC BY for prices.
 - `export --public` and the dashboard build refuse series that are not redistributable.
+- One licence gate decides it: `isRedistributable(licences)` is true when the set is not empty and every licence has
+  `redistributable: true`. `assertRedistributable` and the export use it; nothing else re-implements the rule.
 
 ### 4.5 Zone registry
 
@@ -170,35 +186,76 @@ interface Zone {
 
 ### 4.6 Errors
 
-One hierarchy rooted in `GridlensError`: `ConfigError` (missing key), `HttpError` (status, URL without secrets),
-`RateLimitError` (a subclass of `HttpError`), `NoDataError` (source answered "nothing for this query"), `ParseError`, `LicenceError`.
-`NoDataError` is not a failure for the CLI: it reports an empty result.
+One hierarchy rooted in `GridlensError`, each class with a stable `code`: `ConfigError` (missing key, invalid user
+input or configuration, a query the adapter cannot serve), `HttpError` (status, URL without secrets),
+`RateLimitError` (a subclass of `HttpError`), `NoDataError` (source answered "nothing for this query"), `ParseError`,
+`LicenceError`. `NoDataError` is not a failure for the CLI: it reports an empty result.
+
+Convention: anything data, files, the network, configuration or a user can cause throws a `GridlensError`. A broken
+call that only a programming mistake can cause (an end before a start in a core helper, registering two adapters
+with one id, merging series with different keys) throws the built-in `RangeError` or `TypeError`; callers do not
+catch those. The rule is repeated in the docstring of `src/core/errors.ts`.
 
 ## 5. Source adapters and HTTP
 
 ```ts
+interface SourceDescriptor {                       // static facts, one frozen object per adapter
+  id: SourceId; name: string; homepage: string;
+  keyEnv?: string;                                 // environment variable of the API key, when one is needed
+  rateLimit: RateLimit;                            // recommended client-side limit
+  licence: Licence;                                // default licence of the source's series
+}
 interface SourceAdapter {
   id: SourceId;
+  descriptor: SourceDescriptor;
   capabilities(): Capability[];                    // metric x areas x resolutions
   fetch(query: SeriesQuery, ctx: FetchContext): Promise<Series[]>;
 }
+interface OutageSource {                           // only adapters that publish outages (ENTSO-E)
+  fetchOutages(query: OutageQuery, ctx: FetchContext): Promise<Outage[]>;
+}
 interface SeriesQuery { metric: MetricId; area: string; areaTo?: string; psrType?: string; start: number; end: number }
-interface FetchContext { http: HttpClient; env: Record<string, string | undefined>; signal?: AbortSignal }
+interface FetchContext { http: Http; env: Record<string, string | undefined>; signal?: AbortSignal }
+interface Http { request(req: HttpRequest): Promise<HttpResponse> }   // implemented by HttpClient
 ```
+
+`SourceAdapter` stays series-only; `isOutageSource(adapter)` tells whether an adapter also implements
+`OutageSource`. `OutageQuery` lives in `src/sources/types.ts` next to `SeriesQuery`.
+
+### 5.1 Adapter contract
+
+Every adapter behaves the same way, so callers can swap one for another:
+
+- The query is validated first, before credentials are checked and before any request: an unknown metric or area,
+  an `areaTo` or `psrType` the metric does not take (`metricShapeIssue`), a combination the adapter does not publish,
+  or an empty or reversed period throws `ConfigError`. Only then does a missing key throw `ConfigError`.
+- "No data" means the same everywhere: when no series remains, or every point of every series is `null`, the adapter
+  throws `NoDataError`. A series with some values and some gaps is returned with its gaps.
+- Series come back in one order (`compareSeries`): by source, metric, area, `areaTo`, `psrType` (absent first),
+  then resolution, coarsest first, then the first timestamp.
+- A source's own error report (an acknowledgement, a `success: false` body) is an `HttpError`; a body that cannot be
+  read is a `ParseError`.
+
+`test/contract.test.ts` checks these rules for every registered adapter.
 
 `HttpClient` (`src/http`):
 
 - wraps an injected `fetch` (global `fetch` by default);
-- per-source rate limit (token bucket) with injectable clock and sleep, so tests run instantly;
+- per-source rate limit (token bucket) with injectable clock and sleep, so tests run instantly; the limits come from
+  the adapter descriptors;
 - retry with exponential backoff and jitter on network errors, 429 and 5xx; honours `Retry-After`; gives up with
   `RateLimitError` instead of hammering (ENTSO-E extends its ban when a client keeps retrying);
 - timeout through `AbortSignal`;
 - never puts a secret into an error message or log: query parameters named like tokens and auth headers are masked;
-- `chunkPeriod(start, end, maxSpan)` splits long periods; adapters merge the parts.
+- `chunkPeriod(start, end, maxSpan)` splits long periods; adapters merge the parts;
+- responses are read with `text()` or `bytes()`; parsing is the adapter's job.
 
-Adapters are kept in an `AdapterRegistry` (`register` refuses a duplicate id, `get`, `has`, `list`);
-`createDefaultRegistry()` is what the CLI uses and is empty until S2. Static facts per source (name, homepage, name of
-the key variable) live in `SOURCE_CATALOG`, one entry per `SourceId`.
+Adapters are kept in an `AdapterRegistry` (`register` refuses a duplicate id or an adapter whose `descriptor.id`
+differs from its `id`, `get`, `has`, `list`, `descriptors()`, `rateLimits()`). The registry imports no concrete
+adapter. `src/sources/default.ts` is the composition root and the only module that names them all:
+`createDefaultRegistry()` registers ENTSO-E and the national adapters, and `createHttpClient(registry, options)`
+builds the `HttpClient` throttled to every registered descriptor's rate limit (explicit `options.rateLimits` win).
+The CLI uses both. Which source ids exist is decided by the registry; `isSourceId` checks only the syntax.
 
 Secrets come from the environment (`ENTSOE_API_TOKEN`, `FINGRID_API_KEY`), loaded from `.env` by the CLI only.
 The library never reads files on its own.
@@ -247,8 +304,8 @@ Grid-coordination data. Every parameter is confirmed from public reference clien
 | Generation-unit outages | A80 | `biddingZone_Domain` | optional `registeredResource`, `businessType`, `docStatus` |
 | Production-unit outages | A77 | `biddingZone_Domain` | as A80 |
 
-- Outages are fetched with `EntsoeAdapter.fetchOutages(query, ctx)` and arrive as a ZIP of XML files, 200 documents per
-  page.
+- Outages are fetched with `EntsoeAdapter.fetchOutages(query, ctx)` (the adapter is an `OutageSource`) and arrive
+  as a ZIP of XML files, 200 documents per page.
 - Redispatching TimeSeries (up and down, several actions) are summed per timestamp. ENTSO-E publishes redispatching
   per control area; the adapter sends the bidding-zone EIC, so zones with several TSOs (DE-LU, IT) may return no data.
 - Countertrading (A91) and congestion-management costs (A92) are left out: their response structure is not confirmed.
@@ -268,7 +325,7 @@ Implementation notes:
 - `fetch` accepts only `Publication_MarketDocument`, `GL_MarketDocument` and `Redispatch_MarketDocument` and
   `fetchOutages` only `Unavailability_MarketDocument`; anything else is a `ParseError`.
 - Requests the adapter cannot serve (unknown metric or zone, a `psrType` or `areaTo` the metric does not take, an
-  empty period) throw `RangeError` before any request, like the core helpers.
+  empty period) throw `ConfigError` before the token is checked and before any request (§5.1).
 - The platform sends acknowledgements with HTTP 400 as well as 200. The adapter passes `okStatuses: [400]` to the HTTP
   client so it can read the reason; the token is masked in every error message.
 
@@ -286,7 +343,7 @@ Fixtures: until a token exists, fixtures are synthetic XML built from the public
   external access (no `COPY ... TO`, `read_csv`, extensions or URLs) and takes exactly one statement, so it cannot
   write files or export past the licence gate.
 - One long table. `licence_attribution` and `licence_url` keep the rest of the `Licence` so an export can credit the
-  source without the catalog:
+  source without the adapter descriptors:
 
 ```sql
 CREATE TABLE points (
@@ -305,7 +362,15 @@ CREATE TABLE points (
 - Upsert: every series is validated first (`assertValidSeries`), then all points of one call are written in one
   transaction (`INSERT ... ON CONFLICT DO UPDATE`); if the same point occurs twice in one call, the later series
   wins. A re-fetch replaces value, unit, licence and `fetched_at`.
-- `store_meta` holds `schema_version` (1).
+- `store_meta` holds `schema_version` (1). Opening a store reads it. Writable: a missing version on a file with no
+  tables (a new file) or an older version runs the ordered `MIGRATIONS` up to the current version in one transaction;
+  migration n takes version n-1 to n. A file that has tables but no version is not a gridlens store: `ConfigError`.
+  Read-only: any other version than the current one is a `ConfigError` asking to open the store writable once
+  (`gridlens fetch`). A newer version is refused either way.
+- `StoreReader` is the read side the export and the analyses depend on: `coverage()` and
+  `readSeries(key, range?)`. `readSeries` takes an exact key (`areaTo` / `psrType` absent means none, not any),
+  returns `undefined` when the series is not stored, and with a range keeps the points whose period start lies in
+  `[start, end)`. `Store` implements it.
 - `coverage` view, one row per series key: unit, first and last `ts`, number of points and of NULL values, licence,
   `redistributable` (true only if every point is), last `fetched_at`. When a series mixes licences, the reported
   licence is a non-redistributable one, so it explains the flag; otherwise it is the licence of the latest fetch.
@@ -339,12 +404,18 @@ half-way, run it again.
   keeps `TIMESTAMPTZ`; CSV has ISO 8601 UTC text (`2025-01-01T00:00:00.000Z`).
 - JSON: `manifest.json` and one file per series under `series/`, written by gridlens (not `COPY`), because the
   dashboard (S6) loads a series at a time.
-- `--public`: only series whose every point is redistributable; the others are listed on stderr. If the store holds
-  data and none of it is redistributable, the export fails with `LicenceError` and writes nothing.
+- `--public`: only series whose every point is redistributable (`isRedistributable`, §4.4); the others are listed on
+  stderr. If the store holds data and none of it is redistributable, the export fails with `LicenceError` and writes
+  nothing. The included keys are decided once in TypeScript and handed to `Store.copyPoints(path, format, keys)`,
+  which runs the `COPY` for exactly those keys; there is no second licence filter in SQL. The store has no public
+  method that runs arbitrary SQL with external access.
+- `exportStore` takes an `ExportSource`: a `StoreReader` that can also `copyPoints`.
 
 **JSON export format, version 1.** This is the contract with the dashboard (S6). Times are ISO 8601 UTC with
 milliseconds and mark period starts; optional fields are left out, never `null`. Any incompatible change raises
-`version`.
+`version`. Readers ignore fields they do not know, so adding a field is not an incompatible change. The format's
+types and constants live in `src/store/export-format.ts`, which imports no `node:` module, so the dashboard can use
+them.
 
 ```jsonc
 // manifest.json
@@ -394,6 +465,10 @@ gridlens analyse <name> [options]                 # S5
 ```
 
 - Exit codes: 0 ok, 1 runtime error, 2 usage error.
+- Commands are one table of name, help text and handler; argument parsing, `--json` output, tables, the `Io` type and
+  the single usage-error class live in `src/cli/shared.ts`.
+- `sources` lists the registered adapters from their descriptors: id, key variable, licence and name.
+- `fetch --source` takes only a registered source id; anything else is a usage error.
 - Human output on stdout, diagnostics on stderr, `--json` for machine output.
 - Dates on the command line are UTC unless `--tz` is given. A plain date (`2025-01-01`) is midnight in that zone; an
   ISO instant with `Z` or an offset is taken as it is. `--to` defaults to the start of tomorrow, so a run fetches up to
@@ -442,8 +517,9 @@ A series' resolution is inferred from the step to the next point, so adapters cl
 the query interval, Energy-Charts asks for one hour past the query end, and Fingrid uses each row's `endTime`. A point
 with no neighbour and no stated period takes the source's current resolution.
 
-Frequency series use the synchronous area as `area` (`CE`, `GB`, `NORDIC`). Each adapter exports its recommended
-client-side rate limit; `NATIONAL_RATE_LIMITS` collects them for `HttpClient`.
+Frequency series use the synchronous area as `area` (`CE`, `GB`, `NORDIC`). Each adapter exports its descriptor
+(`ENERGY_CHARTS_SOURCE`, ...) with its recommended client-side rate limit; `createHttpClient` reads them from the
+registry. NESO answers `success: false` for a failed query; that is an `HttpError`.
 
 Before writing an adapter the session opens the source's licence page, records the link in `docs/sources.md` and
 drops the adapter if the licence forbids the intended use.

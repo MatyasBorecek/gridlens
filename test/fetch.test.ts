@@ -50,7 +50,7 @@ describe('fetch: incremental runs', () => {
     adapter.options.offset = 1000;
     const r = await runFetchJob(store, adapter, job(T0, T0 + DAY), { ctx, refetch: true });
     expect(r).toMatchObject({ requested: [{ start: T0, end: T0 + DAY }], inserted: 0, updated: 24 });
-    const s = await store.readSeries((await store.coverage())[0]!);
+    const s = (await store.readSeries((await store.coverage())[0]!))!;
     expect(s.points[5]?.v).toBe(value(T0 + 5 * HOUR, 1000));
   });
 
@@ -185,7 +185,13 @@ describe('fetch: resolving specs', () => {
     [{ metric: 'frequency', areas: ['CZ'] }, /not a synchronous area/],
   ])('rejects %j', (patch, message) => {
     const spec = { source: 'entsoe', metric: 'price.dayAhead', areas: ['CZ'], from: '2025-06-01', ...patch };
-    expect(() => resolveFetchSpec(spec, { now })).toThrow(message);
+    expect(() => resolveFetchSpec(spec, { now, sources: ['entsoe', 'fingrid'] })).toThrow(message);
+  });
+
+  it('checks only the syntax of the source id when no known sources are given', () => {
+    const spec = { metric: 'price.dayAhead', areas: ['CZ'], from: '2025-06-01' };
+    expect(resolveFetchSpec({ ...spec, source: 'nope' }, { now })).toHaveLength(1);
+    expect(() => resolveFetchSpec({ ...spec, source: 'No Pe' }, { now })).toThrow(/unknown source/);
   });
 
   it('rejects an unknown time zone', () => {

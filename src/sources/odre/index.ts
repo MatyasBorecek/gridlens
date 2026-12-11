@@ -15,7 +15,6 @@ import type { Resolution } from '../../core/resolution.js';
 import type { Series } from '../../core/series.js';
 import { parseInstant, toIso } from '../../core/time.js';
 import { chunkPeriod } from '../../http/chunk.js';
-import type { RateLimit } from '../../http/rate-limit.js';
 import {
   buildSeries,
   checkQuery,
@@ -28,14 +27,12 @@ import {
   type RawPoint,
   type SeriesMeta,
 } from '../common.js';
-import type { Capability, FetchContext, SeriesQuery, SourceAdapter } from '../types.js';
+import type { Capability, FetchContext, SeriesQuery, SourceAdapter, SourceDescriptor } from '../types.js';
 
 const SOURCE = 'odre' as const;
 export const ODRE_BASE_URL = 'https://odre.opendatasoft.com/api/explore/v2.1';
 export const ODRE_DATASET = 'eco2mix-national-tr';
 
-/** The anonymous quota is 50 000 calls a month; one call a second keeps bursts polite. */
-export const ODRE_RATE_LIMIT: RateLimit = Object.freeze({ requests: 1, intervalMs: 1_000 });
 
 export const ODRE_LICENCE: Licence = Object.freeze({
   id: 'etalab-2.0',
@@ -79,8 +76,19 @@ const LOAD_FIELD: Partial<Record<MetricId, string>> = {
   'load.forecastDayAhead': 'prevision_j1',
 };
 
+/** Descriptor of the source (design §5). */
+export const ODRE_SOURCE: SourceDescriptor = Object.freeze({
+  id: SOURCE,
+  name: 'ODRÉ (RTE open data)',
+  homepage: 'https://odre.opendatasoft.com/',
+  // The anonymous quota is 50 000 calls a month; one call a second keeps bursts polite.
+  rateLimit: Object.freeze({ requests: 1, intervalMs: 1_000 }),
+  licence: ODRE_LICENCE,
+});
+
 export class OdreAdapter implements SourceAdapter {
   readonly id = SOURCE;
+  readonly descriptor = ODRE_SOURCE;
   readonly #baseUrl: string;
 
   constructor(options: { baseUrl?: string } = {}) {
@@ -140,7 +148,7 @@ export class OdreAdapter implements SourceAdapter {
         url.searchParams.set('order_by', 'date_heure');
         url.searchParams.set('limit', String(PAGE));
         url.searchParams.set('offset', String(offset));
-        const res = await ctx.http.get(SOURCE, url.toString(), { signal: ctx.signal });
+        const res = await ctx.http.request({ source: SOURCE, url: url.toString(), signal: ctx.signal });
         const body = parseJson<unknown>(res.text(), SOURCE);
         if (!isRecord(body) || !Array.isArray(body['results'])) {
           throw new ParseError('odre: response has no results array');
