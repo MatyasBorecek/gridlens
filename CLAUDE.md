@@ -19,6 +19,8 @@ Fingrid) are optional adapters. Private repo for now.
   in `docs/sources.md`. Facts tagged *unverified* there are verified before code depends on them.
 - **Data licences.** Every series carries its licence and a `redistributable` flag. Public exports and the dashboard
   use redistributable series only.
+- **Grid-coordination data** (capacities, outages, redispatching): terms and data model come only from the public
+  documentation of ENTSO-E and JAO. No grid model, no security analysis, no capacity calculation.
 - **Secrets.** API keys live only in `.env`, which is gitignored. Never commit keys, tokens or downloaded raw dumps.
 - Use English for code, README and commits.
 - No AI attribution in commits, PRs or docs.
@@ -33,7 +35,8 @@ Fingrid) are optional adapters. Private repo for now.
 
 ## Working mode
 
-- One session per phase (S1–S7), directly on `main`.
+- One session per phase (S1–S7). S2–S4 run in parallel, then S5 and S6, each in its own worktree, rebased onto
+  `main` before the push.
 - Every implementation session ends with: technical review by a fresh sub-agent, findings fixed, tests for all happy
   paths and selected alternative flows, then commit and push.
 - Sub-agents never run on a Fable model; give them an explicit Opus or Sonnet model.

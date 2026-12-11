@@ -47,7 +47,7 @@ Podrobnosti a odkazy jsou v `docs/sources.md`.
 
 ## Fáze
 
-Každá fáze S1–S7 běží ve vlastní Claude session nad tímhle repem, jedna po druhé. Technický popis je v `docs/design.md`, zadání pro jednotlivé sessions v `docs/sessions.md`.
+Každá fáze S1–S7 běží ve vlastní Claude session nad tímhle repem. Pořadí: S1, pak souběžně S2, S3 a S4, pak souběžně S5 a S6, nakonec S7. Souběžné sessions pracují každá ve vlastním worktree. Technický popis je v `docs/design.md`, zadání pro jednotlivé sessions v `docs/sessions.md`.
 
 **Závěr každé session, než se commitne a pushne:**
 
@@ -72,13 +72,15 @@ Toolchain (Node ≥ 20, TypeScript, ESM, vitest, CI na 3 OS), jádro: model řad
 
 Adaptér pro ceny day-ahead, zatížení a jeho predikci, výrobu podle typu zdroje, predikci větru a slunce, přeshraniční toky, instalovaný výkon. Parsování XML, křivky A01/A03, prázdné odpovědi, ZIP, smíšené rozlišení.
 
+K tomu veřejná data o koordinaci soustav: nabídnuté přeshraniční kapacity, odstávky vedení a zdrojů, objemy a náklady redispečinku.
+
 ### S3. Úložiště a CLI
 
 `gridlens fetch`, inkrementální dotahování, DuckDB / Parquet, `gridlens sql`, `gridlens export`, konfigurační soubor se sledovanými metrikami a zónami.
 
 ### S4. Národní adaptéry
 
-Energy-Charts, Energinet, NESO, ODRÉ, Fingrid. Frekvence pro tři synchronní oblasti. Licence a příznak šiřitelnosti u každé řady.
+Energy-Charts, Energinet, NESO, ODRÉ, Fingrid. JAO (flow-based data pro Core a severskou oblast, aukce kapacit), pokud to licence dovolí. Frekvence pro tři synchronní oblasti. Licence a příznak šiřitelnosti u každé řady.
 
 ### S5. Analýzy
 
@@ -88,11 +90,13 @@ Skripty s výstupem a výkladem v `docs/analyses/`:
 - dopad 15minutového MTU na volatilitu cen;
 - cenové rozdíly mezi sousedními zónami a přeshraniční toky;
 - frekvence: kontinentální Evropa, severská oblast a GB vedle sebe;
-- podíl obnovitelných zdrojů a denní profil ceny.
+- podíl obnovitelných zdrojů a denní profil ceny;
+- kde a jak často přeshraniční kapacita omezuje obchod;
+- rezerva výkonu po zónách (zatížení proti dostupnému výkonu po odečtení odstávek).
 
 ### S6. Dashboard
 
-Statický web (Vite) nad exportovanými daty: mapa zón s cenami, výrobní mix, toky, frekvence. Žádný backend. Jen řady, které licence dovoluje šířit.
+Statický web (Vite, Tailwind CSS, ECharts) nad exportovanými daty: mapa zón s cenami, výrobní mix, toky, frekvence. Žádný backend. Jen řady, které licence dovoluje šířit.
 
 ### S7. Kvalita a dokumentace
 

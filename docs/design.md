@@ -110,6 +110,13 @@ interface Point { t: number; v: number | null }   // null = gap reported by the 
 | `flow.physical` | MW | `area` -> `areaTo` |
 | `exchange.scheduled` | MW | `area` -> `areaTo` |
 | `frequency` | Hz | `area` is a synchronous area: `CE`, `NORDIC`, `GB`, `IE` |
+| `capacity.offeredDayAhead` | MW | `area` -> `areaTo`, cross-zonal capacity offered to the day-ahead market |
+| `congestion.redispatchVolume` | MW | `area` -> `areaTo`, as published; S2 confirms unit and shape |
+| `congestion.cost` | EUR | per zone and month, as published |
+
+Outages are events, not series. They use a separate record (`Outage`: asset kind, zone or border, planned or forced,
+start, end, unavailable capacity in MW, source document id, licence), defined in S2 from the public ENTSO-E
+documentation only.
 
 ### 4.4 Licence
 
@@ -218,7 +225,19 @@ Parsing rules:
 - `Acknowledgement_MarketDocument` is checked on every response, including HTTP 200: "No matching data found" becomes
   `NoDataError`, anything else `HttpError` with the reason text.
 - Requests longer than one year are chunked. More than 100 documents: page with `offset`.
-- ZIP responses are detected by signature and rejected with a clear `ParseError`; none of the metrics above needs them.
+- ZIP responses are detected by signature and unpacked (outage documents arrive as a ZIP of XML files). Use
+  `node:zlib` for inflate with a small central-directory reader, or one small dependency if that is not robust enough.
+
+Grid-coordination data (second half of S2). The request parameters below are not listed in this file on purpose:
+S2 takes each documentType, processType and businessType from the public ENTSO-E API documentation or a public
+reference client, records the link in `docs/sources.md`, and leaves a dataset out if it cannot be confirmed.
+
+- Offered cross-zonal capacity, day-ahead (`capacity.offeredDayAhead`).
+- Unavailability of transmission infrastructure and of generation and production units (`Outage` records), planned
+  and forced, including updates and cancellations of the same outage.
+- Redispatching and countertrading volumes, and congestion-management costs.
+
+No grid model, no security analysis, no capacity calculation: gridlens only reads what is published.
 - In `generation.actual`, consumption of a unit (pumping, `outBiddingZone_Domain` present) is kept apart from
   generation; verify the exact XML shape against a real or documented response first.
 
@@ -274,6 +293,10 @@ recorded fixtures (these sources need no key except Fingrid, whose fixtures are 
 | `neso` | frequency (GB), demand, generation mix | fills the GB gap after 2021 |
 | `odre` | load, generation mix for FR | |
 | `fingrid` | frequency (Nordic), load, generation, cross-border | key in `x-api-key`; 1 request per 2 s |
+| `jao` | flow-based capacity data for Core and the Nordic region, cross-zonal auction results | only if the JAO licence allows it; terms and data model strictly from JAO's public documentation |
+
+The `jao` adapter is the last one in S4. If the licence cannot be verified or forbids the use, it is not built and
+the reason is recorded in `docs/sources.md`.
 
 Before writing an adapter the session opens the source's licence page, records the link in `docs/sources.md` and
 drops the adapter if the licence forbids the intended use.
@@ -288,6 +311,12 @@ plus a write-up in `docs/analyses/<name>.md` with the method, the result and its
 3. Price spreads between neighbouring zones and the direction of physical flows.
 4. Frequency in three synchronous areas: distribution, time outside ±50 mHz and ±100 mHz, hour-boundary effects.
 5. Renewable share and the daily price profile.
+6. Capacity as a limit on trade: how often a border is used up to the offered capacity, and how that relates to the
+   price spread across it. Uses ENTSO-E offered capacity and, where available, JAO data.
+7. Power margin per zone: forecast load against forecast generation and available capacity (installed capacity minus
+   published outages), as a simple adequacy indicator with its limits stated.
+
+S5 also adds outage records to the store (a second table) because analyses 6 and 7 need them.
 
 Analyses must run on fixtures in tests. Runs on real data are optional and depend on available keys.
 
@@ -296,6 +325,14 @@ Analyses must run on fixtures in tests. Runs on real data are optional and depen
 Static Vite app in `web/` reading JSON produced by `gridlens export --public`. Views: zone map or tile map with
 prices, generation mix, cross-border flows, frequency. Attribution for every source is shown. No map geometry under
 AGPL or an unclear licence: a schematic tile map is the default.
+
+- Styling with Tailwind CSS (current major version, through its Vite plugin), light and dark theme. No hand-written
+  CSS framework.
+- Charts with a ready-made library (Apache ECharts, imported per chart type to keep the bundle small): time series,
+  stacked generation mix, price heat map, frequency histogram.
+- The dashboard has its own `web/package.json`; its dependencies do not count against the "few runtime
+  dependencies" rule of the library and CLI.
+- It should look finished: consistent spacing and type scale, responsive layout, readable on a phone.
 
 ## 12. Quality rules
 

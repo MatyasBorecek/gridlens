@@ -1,11 +1,15 @@
 # Sessions
 
-gridlens is built in seven sessions, one after another. Each session reads `CLAUDE.md`, `docs/design.md`,
+gridlens is built in seven sessions. Order: S1, then S2, S3 and S4 in parallel, then S5 and S6 in parallel, then S7.
+Each session reads `CLAUDE.md`, `docs/design.md`,
 `docs/sources.md` and its own section below, implements the section and ends with the closing ritual.
 
 ## Rules for every session
 
-1. Work directly on `main` in this checkout. Do not create branches or worktrees.
+1. S1 and S7 work directly on `main`. Parallel sessions (S2–S6) each work in their own git worktree and branch and
+   stay inside their own area; shared files (`package.json`, `package-lock.json`, `docs/sources.md`,
+   `docs/design.md`, `src/sources/catalog.ts`, `src/sources/index.ts`, `src/index.ts`, `src/cli/main.ts`) get
+   the smallest possible additive change.
 2. Follow the hard rules in `CLAUDE.md` (clean-room, read-only analytics, cite sources, no secrets, no AI
    attribution).
 3. `docs/design.md` is the specification. If the code has to differ, update the design in the same commit.
@@ -25,7 +29,10 @@ gridlens is built in seven sessions, one after another. Each session reads `CLAU
    empty result, HTTP errors and rate limits, DST days, resolution change). `npm run typecheck`, `npm run build` and
    `npm test` must pass.
 3. **Commit and push.** One or a few commits with English messages prefixed by the session (`S1: ...`), no AI
-   attribution, then `git push origin main`. Check `git status` first: no `.env`, no `data/`, no raw dumps.
+   attribution. Check `git status` first: no `.env`, no `data/`, no raw dumps. A session in a worktree then runs
+   `git fetch origin` and `git rebase origin/main`, resolves conflicts keeping both sides' additions, re-runs
+   typecheck, build and tests, and pushes with `git push origin HEAD:main`. If the push is rejected because another
+   session pushed first, repeat fetch, rebase, tests and push. Never force-push.
 4. **Report.** What was built, what was left out and why, review findings and their outcome, test count, the commit
    hash.
 
@@ -48,6 +55,10 @@ Design §2–§5, §8 (shell only).
 Design §6.
 
 - Request builder for the eight metrics, period chunking, offset paging.
+- Grid-coordination data as listed at the end of design §6: offered day-ahead cross-zonal capacity, outages of
+  transmission infrastructure and of generation and production units (ZIP responses, `Outage` records),
+  redispatching and countertrading volumes, congestion-management costs. Each dataset only after its request
+  parameters are confirmed from a public source.
 - XML parser: TimeSeries / Period / Point, curve types A01 and A03, mixed resolutions, acknowledgement documents on
   HTTP 200, ZIP detection.
 - Fixtures (synthetic, marked) and `scripts/record-fixtures.mjs`.
@@ -70,6 +81,8 @@ Design §7, §8.
 Design §9.
 
 - Energy-Charts, Energinet, NESO, ODRÉ, Fingrid, each with a verified licence entry in `docs/sources.md`.
+- JAO Publication Tool last: flow-based capacity data for Core and the Nordic region and auction results, only if
+  its licence is verified and allows the use. Terms and data model come from JAO's public documentation only.
 - Frequency for CE, GB and the Nordic area.
 - Fixtures recorded from the live keyless APIs, trimmed to a small size; Fingrid synthetic.
 - Done when: every adapter maps at least its listed metrics, licences are set per series (restricted Energy-Charts
@@ -79,7 +92,8 @@ Design §9.
 
 Design §10.
 
-- Five analysis modules, `gridlens analyse <name>`, write-ups in `docs/analyses/`.
+- Seven analysis modules (design §10), `gridlens analyse <name>`, write-ups in `docs/analyses/`.
+- A second store table for outage records, filled by `fetch`.
 - Done when: each analysis has tests on fixtures with hand-checked expected values and a write-up that states the
   method and the limits of the data.
 
@@ -89,6 +103,9 @@ Design §11.
 
 - Vite app in `web/`, data from `gridlens export --public`, attribution footer, sample data built from
   redistributable fixtures.
+- Tailwind CSS for styling and Apache ECharts for charts, light and dark theme, responsive; it should look
+  finished, not like a prototype.
+- S6 runs in parallel with S5: it depends only on the export format from S3, not on the analyses.
 - Done when: `npm run build` in `web/` produces a static site that opens without a server-side component, the
   licence gate is tested, and the views were checked in a browser.
 

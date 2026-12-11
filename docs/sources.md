@@ -62,6 +62,13 @@ Consequence: ENTSO-E prices are stored with `redistributable: false` until the o
 | Fingrid | CC BY 4.0, attribution "Source Fingrid / data.fingrid.fi, license CC 4.0 BY" | official | https://data.fingrid.fi/en/about |
 | Fingrid | Dataset ids: frequency 177; consumption 124 / 193; production 74 / 192; wind 75 / 181; cross-border 60, 61, 55, 57 | official | https://data.fingrid.fi/en/datasets/{id} |
 
+Candidate, not verified yet:
+
+- JAO Publication Tool (flow-based capacity data for Core and the Nordic region, auction results): API, terms of use
+  and licence are **unverified**. S4 reads them before writing any code. https://publicationtool.jao.eu/
+- ENTSO-E outage, offered-capacity, redispatching and congestion-cost datasets: request parameters are
+  **unverified** here; S2 confirms them from the public API documentation.
+
 Sources left out on purpose:
 
 - Nord Pool, electricityMaps: licence does not allow publication.
